@@ -1,0 +1,24 @@
+Apex Trivia Showdown - background music (host page only)
+Build 120726.1724. One file per track in gameshow/music/.
+
+Every track was picked and downloaded from Pixabay (pixabay.com) by Rich Kerr,
+who supplied the originals in his Google Drive folder. Rich stated they are under
+the Pixabay Content License. That licence was not independently checked when the
+clips were made; keep the original download pages or receipts on file.
+
+Each clip is a 45-second loop cut from the original (2-second crossfade at the
+loop point), loudness-matched to -16 LUFS and saved as 96 kbps stereo MP3.
+
+File                         Title                  Source    Licence                     Clip starts at  Original length
+techno-warehouse.mp3         Techno Warehouse       Pixabay   Pixabay Content License     1:27            3:58
+just-house.mp3               Just House             Pixabay   Pixabay Content License     0:37            1:27
+hip-hop-energetic.mp3        Hip Hop Energetic      Pixabay   Pixabay Content License     1:06            1:58
+chicago-house-1.mp3          Chicago House 1        Pixabay   Pixabay Content License     0:31            3:10
+hip-hop-instrumental.mp3     Hip Hop Instrumental   Pixabay   Pixabay Content License     1:35            2:34
+atlanta-hiphop.mp3           Atlanta HipHop         Pixabay   Pixabay Content License     0:39            2:53
+hard-techno-house.mp3        Hard Techno House      Pixabay   Pixabay Content License     0:33            3:06
+hiphopkarma.mp3              Hip Hop Karma          Pixabay   Pixabay Content License     1:20            2:14
+ambient-house.mp3            Ambient House          Pixabay   Pixabay Content License     0:44            2:47
+chicago-house-2.mp3          Chicago House 2        Pixabay   Pixabay Content License     1:17            3:40
+hiphop-90s.mp3               HipHop 90s             Pixabay   Pixabay Content License     0:16            2:11
+hip-hop.mp3                  Hip Hop                Pixabay   Pixabay Content License     1:15            2:32
