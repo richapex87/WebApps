@@ -1,0 +1,296 @@
+Pictures used by Apex Trivia Showdown
+
+Twemoji graphics: Copyright 2020 Twitter, Inc and other contributors. Licensed under CC BY 4.0.
+flag-icons: Copyright (c) 2013 Panayiotis Lipiridis. MIT License.
+Country outlines: Natural Earth (public domain). US state outlines: US Census Bureau (public domain).
+Charts: original drawings made for Apex Trivia.
+
+File, what it shows, source and license
+chart-area.svg | Sample area chart | Original drawing made for Apex Trivia
+chart-bar.svg | Sample bar chart | Original drawing made for Apex Trivia
+chart-column.svg | Sample column chart | Original drawing made for Apex Trivia
+chart-donut.svg | Sample donut chart | Original drawing made for Apex Trivia
+chart-funnel.svg | Sample funnel chart | Original drawing made for Apex Trivia
+chart-gauge.svg | Sample gauge chart | Original drawing made for Apex Trivia
+chart-heatmap.svg | Sample heatmap chart | Original drawing made for Apex Trivia
+chart-line.svg | Sample line chart | Original drawing made for Apex Trivia
+chart-pie.svg | Sample pie chart | Original drawing made for Apex Trivia
+chart-scatter.svg | Sample scatter chart | Original drawing made for Apex Trivia
+chart-waterfall.svg | Sample waterfall chart | Original drawing made for Apex Trivia
+e-ab.svg | Twemoji 🆎 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-abacus.svg | Twemoji 🧮 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-accordion.svg | Twemoji 🪗 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-angel.svg | Twemoji 👼 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-apple.svg | Twemoji 🍎 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-arm.svg | Twemoji 🦾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-atom.svg | Twemoji ⚛️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-badminton.svg | Twemoji 🏸 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-banjo.svg | Twemoji 🪕 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bank.svg | Twemoji 🏦 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-baseball.svg | Twemoji ⚾ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-basketball.svg | Twemoji 🏀 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bat.svg | Twemoji 🦇 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bee.svg | Twemoji 🐝 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-beer.svg | Twemoji 🍺 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bell.svg | Twemoji 🔔 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bike.svg | Twemoji 🚲 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-blood.svg | Twemoji 🩸 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bolt.svg | Twemoji ⚡ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bone.svg | Twemoji 🦴 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-books.svg | Twemoji 📚 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-boot.svg | Twemoji 👢 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bowling.svg | Twemoji 🎳 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-brain.svg | Twemoji 🧠 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bricks.svg | Twemoji 🧱 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-broom.svg | Twemoji 🧹 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-bulb.svg | Twemoji 💡 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-burger.svg | Twemoji 🍔 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cabinet.svg | Twemoji 🗄️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-calendar.svg | Twemoji 📅 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-camera.svg | Twemoji 📷 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-canoe.svg | Twemoji 🛶 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cart.svg | Twemoji 🛒 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cash.svg | Twemoji 💵 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cd.svg | Twemoji 💿 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-chart.svg | Twemoji 📊 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-chicken.svg | Twemoji 🐔 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-clapper.svg | Twemoji 🎬 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-classical.svg | Twemoji 🏛️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-coffee.svg | Twemoji ☕ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-coin.svg | Twemoji 🪙 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-compass.svg | Twemoji 🧭 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cookie.svg | Twemoji 🍪 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cooking.svg | Twemoji 🍳 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cow.svg | Twemoji 🐄 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cowboy.svg | Twemoji 🤠 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-crab.svg | Twemoji 🦀 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cricket.svg | Twemoji 🏏 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-crocodile.svg | Twemoji 🐊 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-croissant.svg | Twemoji 🥐 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-crown.svg | Twemoji 👑 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-cup.svg | Twemoji 🥤 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-curling.svg | Twemoji 🥌 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-dancer.svg | Twemoji 🕺 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-departure.svg | Twemoji 🛫 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-desert.svg | Twemoji 🏜️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-dice.svg | Twemoji 🎲 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-dino.svg | Twemoji 🦖 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-dna.svg | Twemoji 🧬 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-document.svg | Twemoji 📄 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-donut.svg | Twemoji 🍩 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-dove.svg | Twemoji 🕊️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-dragon.svg | Twemoji 🐉 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-drum.svg | Twemoji 🥁 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-earth.svg | Twemoji 🌍 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-elevator.svg | Twemoji 🛗 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-email.svg | Twemoji 📧 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fax.svg | Twemoji 📠 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-feather.svg | Twemoji 🪶 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fencing.svg | Twemoji 🤺 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-film.svg | Twemoji 🎞️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fire.svg | Twemoji 🔥 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fish.svg | Twemoji 🐠 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fish2.svg | Twemoji 🐟 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fishing.svg | Twemoji 🎣 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fist.svg | Twemoji ✊🏾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-flag-checkered.svg | Twemoji 🏁 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-floppy.svg | Twemoji 💾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-flute.svg | Twemoji 🪈 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-football.svg | Twemoji 🏈 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-fountain.svg | Twemoji ⛲ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-frame.svg | Twemoji 🖼️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-frog.svg | Twemoji 🐸 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-galaxy.svg | Twemoji 🌌 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-globe-net.svg | Twemoji 🌐 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-glove.svg | Twemoji 🥊 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-golf.svg | Twemoji ⛳ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-grad.svg | Twemoji 🎓 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-guitar.svg | Twemoji 🎸 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-hammer.svg | Twemoji 🔨 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-handshake.svg | Twemoji 🤝 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-headphones.svg | Twemoji 🎧 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-hockey.svg | Twemoji 🏒 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-home.svg | Twemoji 🏡 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-hotel.svg | Twemoji 🏨 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-hourglass.svg | Twemoji ⏳ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-house.svg | Twemoji 🏠 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-island.svg | Twemoji 🏝️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-japanmap.svg | Twemoji 🗾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-keyboard.svg | Twemoji ⌨️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-lacrosse.svg | Twemoji 🥍 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-laptop.svg | Twemoji 💻 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-leaf.svg | Twemoji 🍂 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-leopard.svg | Twemoji 🐆 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-liberty.svg | Twemoji 🗽 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-link.svg | Twemoji 🔗 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-lion.svg | Twemoji 🦁 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-lock.svg | Twemoji 🔐 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-magnet.svg | Twemoji 🧲 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-magnifier.svg | Twemoji 🔍 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-map.svg | Twemoji 🗺️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-maracas.svg | Twemoji 🪇 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-martial.svg | Twemoji 🥋 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-masks.svg | Twemoji 🎭 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-medal.svg | Twemoji 🏅 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-megaphone.svg | Twemoji 📣 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-memo.svg | Twemoji 📝 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-mic.svg | Twemoji 🎤 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-microbe.svg | Twemoji 🦠 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-microscope.svg | Twemoji 🔬 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-moneybag.svg | Twemoji 💰 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-moon.svg | Twemoji 🌕 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-motorway.svg | Twemoji 🛣️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-mountain.svg | Twemoji 🏔️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-octopus.svg | Twemoji 🐙 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-office.svg | Twemoji 🏢 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-orange.svg | Twemoji 🍊 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-package.svg | Twemoji 📦 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-pager.svg | Twemoji 📟 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-palette.svg | Twemoji 🎨 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-paws.svg | Twemoji 🐾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-peach.svg | Twemoji 🍑 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-peak.svg | Twemoji ⛰️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-penguin.svg | Twemoji 🐧 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-people.svg | Twemoji 👥 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-phone-old.svg | Twemoji ☎️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-phone.svg | Twemoji 📱 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-piano.svg | Twemoji 🎹 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-pick.svg | Twemoji ⛏️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-pineapple.svg | Twemoji 🍍 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-pingpong.svg | Twemoji 🏓 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-plane.svg | Twemoji ✈️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-question.svg | Twemoji ❓ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-radio.svg | Twemoji 📻 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-rainbow.svg | Twemoji 🌈 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-rat.svg | Twemoji 🐀 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-receipt.svg | Twemoji 🧾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-ring.svg | Twemoji 💍 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-rocket.svg | Twemoji 🚀 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-rose.svg | Twemoji 🌹 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-rugby.svg | Twemoji 🏉 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-runner.svg | Twemoji 🏃 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-sailboat.svg | Twemoji ⛵ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-salt.svg | Twemoji 🧂 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-satellite.svg | Twemoji 🛰️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-sax.svg | Twemoji 🎷 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-scale.svg | Twemoji ⚖️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-score.svg | Twemoji 🎼 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-scorpion.svg | Twemoji 🦂 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-scroll.svg | Twemoji 📜 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-seedling.svg | Twemoji 🌱 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-selfie.svg | Twemoji 🤳 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-shark.svg | Twemoji 🦈 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-shop.svg | Twemoji 🏪 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-smile.svg | Twemoji 😀 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-soccer.svg | Twemoji ⚽ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-sparkles.svg | Twemoji ✨ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-speaker.svg | Twemoji 🔊 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-speech.svg | Twemoji 💬 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-spider.svg | Twemoji 🕷️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-stadium.svg | Twemoji 🏟️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-star.svg | Twemoji ⭐ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-stethoscope.svg | Twemoji 🩺 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-studio-mic.svg | Twemoji 🎙️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-sun.svg | Twemoji ☀️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-sunglasses.svg | Twemoji 🕶️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-superhero.svg | Twemoji 🦸 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-tag.svg | Twemoji 🏷️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-target.svg | Twemoji 🎯 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-telescope.svg | Twemoji 🔭 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-tennis.svg | Twemoji 🎾 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-testtube.svg | Twemoji 🧪 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-thermometer.svg | Twemoji 🌡️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-tooth.svg | Twemoji 🦷 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-trackball.svg | Twemoji 🖲️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-traffic.svg | Twemoji 🚦 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-train.svg | Twemoji 🚂 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-trophy.svg | Twemoji 🏆 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-trumpet.svg | Twemoji 🎺 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-turtle.svg | Twemoji 🐢 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-tv.svg | Twemoji 📺 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-umbrella.svg | Twemoji ☔ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-vhs.svg | Twemoji 📼 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-violin.svg | Twemoji 🎻 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-volcano.svg | Twemoji 🌋 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-volleyball.svg | Twemoji 🏐 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-wand.svg | Twemoji 🪄 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-waterfall.svg | Twemoji 💦 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-wave.svg | Twemoji 🌊 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-web.svg | Twemoji 🕸️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-whale.svg | Twemoji 🐋 | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+e-wind.svg | Twemoji 🌬️ | Twemoji (c) Twitter, Inc and other contributors, CC BY 4.0 (creativecommons.org/licenses/by/4.0), via the @twemoji/svg package
+flag-argentina.svg | Flag of Argentina | flag-icons by Panayiotis Lipiridis, MIT License
+flag-australia.svg | Flag of Australia | flag-icons by Panayiotis Lipiridis, MIT License
+flag-bangladesh.svg | Flag of Bangladesh | flag-icons by Panayiotis Lipiridis, MIT License
+flag-belgium.svg | Flag of Belgium | flag-icons by Panayiotis Lipiridis, MIT License
+flag-brazil.svg | Flag of Brazil | flag-icons by Panayiotis Lipiridis, MIT License
+flag-canada.svg | Flag of Canada | flag-icons by Panayiotis Lipiridis, MIT License
+flag-china.svg | Flag of China | flag-icons by Panayiotis Lipiridis, MIT License
+flag-colombia.svg | Flag of Colombia | flag-icons by Panayiotis Lipiridis, MIT License
+flag-cuba.svg | Flag of Cuba | flag-icons by Panayiotis Lipiridis, MIT License
+flag-denmark.svg | Flag of Denmark | flag-icons by Panayiotis Lipiridis, MIT License
+flag-egypt.svg | Flag of Egypt | flag-icons by Panayiotis Lipiridis, MIT License
+flag-finland.svg | Flag of Finland | flag-icons by Panayiotis Lipiridis, MIT License
+flag-france.svg | Flag of France | flag-icons by Panayiotis Lipiridis, MIT License
+flag-germany.svg | Flag of Germany | flag-icons by Panayiotis Lipiridis, MIT License
+flag-ghana.svg | Flag of Ghana | flag-icons by Panayiotis Lipiridis, MIT License
+flag-greece.svg | Flag of Greece | flag-icons by Panayiotis Lipiridis, MIT License
+flag-guinea-bissau.svg | Flag of Guinea-Bissau | flag-icons by Panayiotis Lipiridis, MIT License
+flag-guyana.svg | Flag of Guyana | flag-icons by Panayiotis Lipiridis, MIT License
+flag-hungary.svg | Flag of Hungary | flag-icons by Panayiotis Lipiridis, MIT License
+flag-iceland.svg | Flag of Iceland | flag-icons by Panayiotis Lipiridis, MIT License
+flag-india.svg | Flag of India | flag-icons by Panayiotis Lipiridis, MIT License
+flag-iran.svg | Flag of Iran | flag-icons by Panayiotis Lipiridis, MIT License
+flag-ireland.svg | Flag of Ireland | flag-icons by Panayiotis Lipiridis, MIT License
+flag-italy.svg | Flag of Italy | flag-icons by Panayiotis Lipiridis, MIT License
+flag-ivory-coast.svg | Flag of Côte d'Ivoire | flag-icons by Panayiotis Lipiridis, MIT License
+flag-jamaica.svg | Flag of Jamaica | flag-icons by Panayiotis Lipiridis, MIT License
+flag-japan.svg | Flag of Japan | flag-icons by Panayiotis Lipiridis, MIT License
+flag-kenya.svg | Flag of Kenya | flag-icons by Panayiotis Lipiridis, MIT License
+flag-lebanon.svg | Flag of Lebanon | flag-icons by Panayiotis Lipiridis, MIT License
+flag-liberia.svg | Flag of Liberia | flag-icons by Panayiotis Lipiridis, MIT License
+flag-malaysia.svg | Flag of Malaysia | flag-icons by Panayiotis Lipiridis, MIT License
+flag-mexico.svg | Flag of Mexico | flag-icons by Panayiotis Lipiridis, MIT License
+flag-netherlands.svg | Flag of Netherlands | flag-icons by Panayiotis Lipiridis, MIT License
+flag-new-zealand.svg | Flag of New Zealand | flag-icons by Panayiotis Lipiridis, MIT License
+flag-nigeria.svg | Flag of Nigeria | flag-icons by Panayiotis Lipiridis, MIT License
+flag-norway.svg | Flag of Norway | flag-icons by Panayiotis Lipiridis, MIT License
+flag-palau.svg | Flag of Palau | flag-icons by Panayiotis Lipiridis, MIT License
+flag-peru.svg | Flag of Peru | flag-icons by Panayiotis Lipiridis, MIT License
+flag-portugal.svg | Flag of Portugal | flag-icons by Panayiotis Lipiridis, MIT License
+flag-puerto-rico.svg | Flag of Puerto Rico | flag-icons by Panayiotis Lipiridis, MIT License
+flag-russia.svg | Flag of Russia | flag-icons by Panayiotis Lipiridis, MIT License
+flag-south-africa.svg | Flag of South Africa | flag-icons by Panayiotis Lipiridis, MIT License
+flag-south-korea.svg | Flag of South Korea | flag-icons by Panayiotis Lipiridis, MIT License
+flag-spain.svg | Flag of Spain | flag-icons by Panayiotis Lipiridis, MIT License
+flag-sweden.svg | Flag of Sweden | flag-icons by Panayiotis Lipiridis, MIT License
+flag-switzerland.svg | Flag of Switzerland | flag-icons by Panayiotis Lipiridis, MIT License
+flag-t-rkiye.svg | Flag of Türkiye | flag-icons by Panayiotis Lipiridis, MIT License
+flag-uganda.svg | Flag of Uganda | flag-icons by Panayiotis Lipiridis, MIT License
+flag-united-kingdom.svg | Flag of United Kingdom | flag-icons by Panayiotis Lipiridis, MIT License
+flag-united-states.svg | Flag of United States of America | flag-icons by Panayiotis Lipiridis, MIT License
+map-australia.svg | Outline of Australia | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-brazil.svg | Outline of Brazil | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-chile.svg | Outline of Chile | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-croatia.svg | Outline of Croatia | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-egypt.svg | Outline of Egypt | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-greece.svg | Outline of Greece | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-india.svg | Outline of India | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-ireland.svg | Outline of Ireland | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-italy.svg | Outline of Italy | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-japan.svg | Outline of Japan | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-mexico.svg | Outline of Mexico | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-spain.svg | Outline of Spain | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+map-united-kingdom.svg | Outline of United Kingdom | Natural Earth country shapes (public domain) via world-atlas, drawn for Apex Trivia
+state-alabama.svg | Outline of the state of Alabama | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-california.svg | Outline of the state of California | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-florida.svg | Outline of the state of Florida | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-georgia.svg | Outline of the state of Georgia | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-illinois.svg | Outline of the state of Illinois | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-louisiana.svg | Outline of the state of Louisiana | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-michigan.svg | Outline of the state of Michigan | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-new-mexico.svg | Outline of the state of New Mexico | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-oklahoma.svg | Outline of the state of Oklahoma | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-south-carolina.svg | Outline of the state of South Carolina | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-tennessee.svg | Outline of the state of Tennessee | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
+state-texas.svg | Outline of the state of Texas | US Census Bureau state shapes (public domain) via us-atlas, drawn for Apex Trivia
