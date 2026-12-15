@@ -1,0 +1,89 @@
+Apex Trivia Showdown - background music (host page only)
+Build 120726.1724 (first 12 tracks); 58 more added in build 121326.1556. One file per track in gameshow/music/.
+
+Every track was picked and downloaded from Pixabay (pixabay.com) by Rich Kerr,
+who supplied the originals in his Google Drive folder. Rich stated they are under
+the Pixabay Content License. That licence was not independently checked when the
+clips were made; keep the original download pages or receipts on file.
+
+Each clip is a 45-second loop cut from the original (2-second crossfade at the
+loop point), loudness-matched to -16 LUFS and saved as 96 kbps stereo MP3.
+
+File                         Title                  Source    Licence                     Clip starts at  Original length
+techno-warehouse.mp3         Techno Warehouse       Pixabay   Pixabay Content License     1:27            3:58
+just-house.mp3               Just House             Pixabay   Pixabay Content License     0:37            1:27
+hip-hop-energetic.mp3        Hip Hop Energetic      Pixabay   Pixabay Content License     1:06            1:58
+chicago-house-1.mp3          Chicago House 1        Pixabay   Pixabay Content License     0:31            3:10
+hip-hop-instrumental.mp3     Hip Hop Instrumental   Pixabay   Pixabay Content License     1:35            2:34
+atlanta-hiphop.mp3           Atlanta HipHop         Pixabay   Pixabay Content License     0:39            2:53
+hard-techno-house.mp3        Hard Techno House      Pixabay   Pixabay Content License     0:33            3:06
+hiphopkarma.mp3              Hip Hop Karma          Pixabay   Pixabay Content License     1:20            2:14
+ambient-house.mp3            Ambient House          Pixabay   Pixabay Content License     0:44            2:47
+chicago-house-2.mp3          Chicago House 2        Pixabay   Pixabay Content License     1:17            3:40
+hiphop-90s.mp3               HipHop 90s             Pixabay   Pixabay Content License     0:16            2:11
+hip-hop.mp3                  Hip Hop                Pixabay   Pixabay Content License     1:15            2:32
+
+Added in build 121326.1556 (from Rich's Google Drive folder, Dec 13). Same cutting and loudness as above.
+The original Pixabay download file name is listed so each track can be traced back to its Pixabay page.
+
+File                              Clip starts at  Original length  Original file (Pixabay)
+heavy-metal.mp3                   1:22            2:25             331music-heavy-metal-music-603118.mp3
+dirty-south-criminal.mp3          0:30            3:50             47643651-dirty-south-beat-criminal-x-murder-in-the-act-325230.mp3
+static-rhythm-tech-house.mp3      0:17            2:20             9jackjack8-static-rhythm-the-tech-house-526056.mp3
+dirty-south-instrumental-1.mp3    1:00            1:54             alanajordan-dirty-south-instrumental-01-496714.mp3
+dirty-south-instrumental-2.mp3    0:33            1:57             alanajordan-dirty-south-instrumental-02-496713.mp3
+classic-house.mp3                 1:02            4:03             alex-morgan-house-music-classic-537489.mp3
+trap-beat-1.mp3                   0:31            1:24             alex-morgan-trap-591318.mp3
+fiesta-espanola.mp3               1:10            2:06             andres_giadas-fiesta-espanola-222147.mp3
+hard-trap-beat.mp3                0:33            2:24             apalonbeats-hard-hard-trap-beat-633778.mp3
+philippines-ethnic.mp3            0:14            1:06             armotonic-philippines-ethnic-music-552706.mp3
+disco-party.mp3                   0:55            1:47             atlasaudio-disco-party-617561.mp3
+house-atlas.mp3                   0:40            1:51             atlasaudio-house-522425.mp3
+pop-atlas.mp3                     0:17            2:15             atlasaudio-pop-625676.mp3
+lone-star-howl.mp3                0:46            4:00             captain_sleepy-lone-star-howl-raw-amp-dirty-texas-blues-instrumental-334057.mp3
+horror-thriller.mp3               0:22            1:13             catelectrician-horror-thriller-2-336734.mp3
+cs-music-7.mp3                    3:32            4:48             chandrakantshinde2737-cs-music-7-154251.mp3
+deep-bass-grooves.mp3             0:26            4:00             chelikok-deep-bass-grooves-silky-rhodes-and-bold-brass-merge-304501.mp3
+deep-grooves.mp3                  1:04            4:00             chelikok-deep-grooves-smooth-rhodes-and-vibrant-brass-304502.mp3
+soulful-groove-1.mp3              0:46            2:53             chelikok-soulful-groove-with-deep-bass-mellow-rhodes-and-jazzy-brass-304467.mp3
+soulful-groove-2.mp3              1:59            3:22             chelikok-soulful-groove-with-deep-bass-mellow-rhodes-and-jazzy-brass-304471.mp3
+chill-go.mp3                      0:33            2:54             chill_background-go-108468.mp3
+moscow-thunder.mp3                2:15            3:12             clarkfreemusic-moscow-thunder-russian-eurodance-at-138-bpm-612842.mp3
+hit-me.mp3                        1:04            2:08             cosmonkey-hip-hop-rap-beat-hit-me-608895.mp3
+house-dance.mp3                   0:43            2:56             danyvin-house-dance-641390.mp3
+hip-hop-street.mp3                0:08            1:02             diamond_tunes-the-hip-hop-street-20701.mp3
+rnb-slow-jam.mp3                  0:58            2:18             echoes_of_lumen-r-and-b-slow-jam-smooth-groove-589278.mp3
+house-music.mp3                   0:38            2:18             iepmusic-house-house-music-631939.mp3
+horror-1.mp3                      0:32            1:28             ikoliks_aj-horror-horror-music-617360.mp3
+warfare-euro-pop.mp3              1:27            3:24             kontraa-warfare-euro-pop-music-555844.mp3
+horror-2.mp3                      0:11            1:06             krasnoshchok-horror-horror-music-642418.mp3
+classical-symphony.mp3            0:16            2:11             miromaxmusic-classical-symphony-no-copyright-637830.mp3
+drill-trap.mp3                    0:14            1:09             mondamusic-drill-drill-trap-597190.mp3
+french-cafe-jazz.mp3              1:22            2:20             muzik4life-french-cafe-jazz-background-408085.mp3
+black-metal.mp3                   1:06            2:01             nickpanek-intense-black-metal-instrumental-304729.mp3
+after-rain.mp3                    1:38            2:38             ornave-hiphop-after-rain-594996.mp3
+eurodance-90s.mp3                 0:22            1:17             plattenberg-peter-bengtsson-90s-eurodance-231592.mp3
+disco-funk.mp3                    0:17            1:13             prettyjohn1-disco-funk-520385.mp3
+pop-muzik.mp3                     3:56            5:03             riminiradios-pop-muzik-362759.mp3
+boom-bap.mp3                      1:39            2:34             ronnieondakeys-boom-bap-353868.mp3
+come-on.mp3                       0:28            2:44             scoviniebeatz-come-on_scoviniebeatzhip-hop-beat-572444.mp3
+meditation-trance.mp3             whole track     0:43             siarhei_korbut-meditation-trance-loop-599634.mp3
+banger-trap.mp3                   0:06            1:21             solarflex-banger-trap-beat-trap-music-639961.mp3
+hiphop-beat.mp3                   0:09            1:41             solarflex-hiphop-beat-hiphop-589002.mp3
+classical-music.mp3               1:14            2:07             starostin-classical-classical-music-642496.mp3
+disco.mp3                         1:26            2:21             sub_clair-disco-626295.mp3
+tropical-house.mp3                0:10            2:02             sunset-house-grooves-tropical-house-paradise-538758.mp3
+new-york-beat.mp3                 0:22            2:37             sunset-new-york-beat-547888.mp3
+dirty-south-hip-hop.mp3           2:02            3:35             touchprorecords-dirty-south-hip-hop-instrumental-603513.mp3
+backstreet.mp3                    1:17            3:06             tuck9-backstreet-371487.mp3
+longing-burn.mp3                  2:46            3:45             tuck9-longing-burn-371476.mp3
+creole-exotic.mp3                 1:37            2:57             u_98673jp944-creole-exotic-342415.mp3
+dark-trap.mp3                     1:23            2:20             vaitsez-dark-dark-trap-beat-595789.mp3
+ny-drill.mp3                      1:03            3:47             vaitsez-drill-new-york-drill-beat-491626.mp3
+trap-beat-2.mp3                   1:02            2:34             vaitsez-trap-trap-beat-595800.mp3
+uk-drill.mp3                      1:18            2:49             vaitsez-uk-drill-drill-type-beat-507205.mp3
+brazil-chicago-house.mp3          1:01            2:01             vjgalaxy-brazil-x-chicago-house-02-503791.mp3
+musica-venezolana.mp3             1:18            2:24             vjgalaxy-musica-venezolana-tradicional-criolla-11-479713.mp3
+zavorin.mp3                       1:35            3:02             vladislav_zavorin--293133.mp3
+
+Not included: sounduniversestudio-endless-eurodance-206832.mp3 (12 MB, too big to download through the Google Drive connector).
