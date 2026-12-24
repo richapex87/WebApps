@@ -600,6 +600,8 @@ var TABRT = (function () {
     fr: { "New record": "Nouvelle fiche", "Drafts": "Brouillons", "Waiting to send": "En attente d'envoi", "Sent": "Envoyes", "Save draft": "Enregistrer le brouillon", "Submit": "Envoyer", "Back": "Retour", "Online": "En ligne", "Offline": "Hors ligne", "Send now": "Envoyer maintenant", "Your name": "Votre nom", "Change": "Changer", "Saved": "Enregistre", "Fix these first": "Corrigez d'abord ceci", "Required": "Obligatoire", "Add row": "Ajouter une ligne", "Remove row": "Supprimer la ligne", "Row": "Ligne", "OK": "OK", "Cancel": "Annuler", "Clear": "Effacer", "Done": "Termine", "Take a photo": "Prendre une photo", "Sign here": "Signez ici", "Record": "Enregistrer", "Stop": "Arreter", "Get location": "Obtenir la position", "Scan": "Scanner", "Type it instead": "Le taper", "Nothing here yet.": "Rien pour le moment.", "Delete": "Supprimer", "Download my records": "Telecharger mes fiches", "Copy to a new record": "Copier dans une nouvelle fiche", "Read only: this record was sent.": "Lecture seule : cette fiche a ete envoyee.", "Tap to type": "Touchez pour ecrire", "Select...": "Choisir...", "Pick a date": "Choisir une date", "Leave this record? It is saved as a draft.": "Quitter la fiche ? Elle est enregistree comme brouillon.", "Delete this draft?": "Supprimer ce brouillon ?", "Download as a spreadsheet (CSV)": "Telecharger en tableur (CSV)", "Sent. Thank you.": "Envoye. Merci.", "Waiting for a signal to send.": "En attente de reseau pour envoyer.", "Back to my records": "Retour a mes fiches", "Start another": "En commencer une autre", "Home": "Accueil" } };
   Object.assign(WORDS.es, { "Opening the form...": "Abriendo el formulario...", "This link has expired. Ask the sender for a new one.": "Este enlace ya vencio. Pida uno nuevo a quien lo envio.", "This form was already sent. Each link works once.": "Este formulario ya se envio. Cada enlace funciona una vez.", "The sender cancelled this form.": "Quien lo envio cancelo este formulario.", "This link isn't valid. Check that you opened the whole address.": "Este enlace no es valido. Revise que abrio la direccion completa.", "The form couldn't be opened. Check the connection and open the link again.": "No se pudo abrir el formulario. Revise la conexion y abra el enlace otra vez.", "Email me a copy of my answers": "Enviarme una copia de mis respuestas", "Fill in another": "Llenar otro", "Not sent": "No enviado", "Check the connection and try again.": "Revise la conexion e intente otra vez." });
   Object.assign(WORDS.fr, { "Opening the form...": "Ouverture du formulaire...", "This link has expired. Ask the sender for a new one.": "Ce lien a expire. Demandez-en un nouveau a l'expediteur.", "This form was already sent. Each link works once.": "Ce formulaire a deja ete envoye. Chaque lien ne sert qu'une fois.", "The sender cancelled this form.": "L'expediteur a annule ce formulaire.", "This link isn't valid. Check that you opened the whole address.": "Ce lien n'est pas valide. Verifiez que l'adresse est complete.", "The form couldn't be opened. Check the connection and open the link again.": "Le formulaire n'a pas pu s'ouvrir. Verifiez la connexion et rouvrez le lien.", "Email me a copy of my answers": "M'envoyer une copie de mes reponses", "Fill in another": "En remplir un autre", "Not sent": "Non envoye", "Check the connection and try again.": "Verifiez la connexion et reessayez." });
+  Object.assign(WORDS.es, { "Looking for matches...": "Buscando...", "Keep typing: add the street name.": "Siga escribiendo: agregue la calle.", "No match yet. Add the city, or keep what you typed.": "Sin resultados. Agregue la ciudad, o deje lo que escribio.", "No signal, so no matches. Type the whole address.": "Sin conexion, no hay resultados. Escriba la direccion completa.", "The address search didn't answer. Keep typing, or type the whole address.": "La busqueda no respondio. Siga escribiendo, o escriba la direccion completa.", "The address search is busy. Type the whole address, or try again in a minute.": "La busqueda esta ocupada. Escriba la direccion completa, o intente en un minuto.", "Now type the house number in front.": "Ahora escriba el numero de la casa delante.", "That number isn't on the map": "Ese numero no esta en el mapa", "Street only": "Solo la calle", "matches": "resultados", "match": "resultado", "Addresses from OpenStreetMap contributors": "Direcciones de los colaboradores de OpenStreetMap", "Matching addresses": "Direcciones que coinciden" });
+  Object.assign(WORDS.fr, { "Looking for matches...": "Recherche...", "Keep typing: add the street name.": "Continuez : ajoutez le nom de la rue.", "No match yet. Add the city, or keep what you typed.": "Aucun resultat. Ajoutez la ville, ou gardez votre texte.", "No signal, so no matches. Type the whole address.": "Pas de reseau, donc aucun resultat. Tapez l'adresse complete.", "The address search didn't answer. Keep typing, or type the whole address.": "La recherche n'a pas repondu. Continuez, ou tapez l'adresse complete.", "The address search is busy. Type the whole address, or try again in a minute.": "La recherche est occupee. Tapez l'adresse complete, ou reessayez dans une minute.", "Now type the house number in front.": "Tapez maintenant le numero devant.", "That number isn't on the map": "Ce numero n'est pas sur la carte", "Street only": "Rue seulement", "matches": "resultats", "match": "resultat", "Addresses from OpenStreetMap contributors": "Adresses des contributeurs d'OpenStreetMap", "Matching addresses": "Adresses correspondantes" });
   function tr(I, s) { var l = I && I.lang || "en", d = WORDS[l] || WORDS[String(l).split("-")[0]]; return d && d[s] || s; }
 
   /* ---------- records kept on the device (IndexedDB, or this browser's storage when it has none) ---------- */
@@ -681,6 +683,7 @@ var TABRT = (function () {
     var A = { form: APP.form, cfg: APP.cfg || {}, src: webSrc(stripComments(APP.tpl || APP.form.metadata || "")) };
     var I = { A: A, el: el || $("app"), view: "home", stack: [], rec: null, lang: A.cfg.lang || "en", ns: (A.cfg.id || A.form.formid || "app") + (opts.test ? "-test" : ""), msgs: [], busy: 0, opts: opts, rows: {} };
     I.store = opts.store || Store(I.ns, !!opts.memory);
+    acRead(I);
     reindex(I);
     try { I.user = opts.user || localStorage.getItem("tabapp-" + I.ns + "-user") || ""; } catch (e) { I.user = opts.user || ""; }
     try { I.parsed = new TPL.Interp(A.src, {}, {}); I.tplErr = ""; } catch (e) { I.parsed = null; I.tplErr = String(e.message || e); }
@@ -917,7 +920,7 @@ var TABRT = (function () {
         var c = n.c;
         if (c.cmd === "if") { var br = branches(n), on = takeBranch(it, br); if (on) walk(on.kids, row, an); return; }
         if (c.cmd === "dataGroupStart") { var k = c.arrayname || c.groupPath || ("Group" + n.ci); (d[k] || []).forEach(function (r, i) { walk(n.kids, r, k + " " + (i + 1)); }); return; }
-        if (c.cmd === "field" && c.required === "Y" && !c._ih) { var v = row ? row[c.groupPath] : d[c.groupPath]; if (v === undefined || v === null || String(v).trim() === "") out.push({ c: c, label: plain(c.text || c.groupPath, I.lang) + (an ? " (" + an + ")" : "") }); }
+        if (c.cmd === "field" && c.required === "Y" && !c._ih && !(I.acHide && I.acHide[c.groupPath])) { var v = row ? row[c.groupPath] : d[c.groupPath]; if (v === undefined || v === null || String(v).trim() === "") out.push({ c: c, label: plain(c.text || c.groupPath, I.lang) + (an ? " (" + an + ")" : "") }); }
         if (n.kids.length) walk(n.kids, row, an);
       });
     })(I.root.kids, null, "");
@@ -1037,7 +1040,7 @@ var TABRT = (function () {
     var c = n.c, sz = I.size, a = ' data-ci="' + n.ci + '"' + (row ? ' data-row="' + esc(rowKey(row.an, row.i)) + '"' : "") + ' style="' + span(c, cols, sz) + '"', bad = I.showReq && c.cmd === "field" && c.required === "Y" && String(G[c.groupPath] === undefined ? "" : G[c.groupPath]).trim() === "";
     switch (c.cmd) {
       case "field":
-        if (c._ih) return "";
+        if (c._ih || (I.acHide && I.acHide[c.groupPath])) return "";
         var vr = c.variant || "", lab = vr === "notitle" ? "" : '<div class="lab' + (vr === "mediumtitle" ? " lm" : vr === "largetitle" ? " ll" : "") + '">' + (c.text === undefined || c.text === "" ? esc(c.groupPath) : resolve(c.text, G, it)) + (c.required === "Y" ? ' <span class="rq">*</span>' : "") + "</div>";
         if (c._cf && c._cf.rules && c._cf.rules.length) return cfCell(c, "cell" + (c.readonly === "Y" || I.ro ? " ro" : "") + (bad ? " ta-bad" : ""), a, lab, fieldBody(I, it, c, G) + (c.help ? '<div class="hp">' + esc(plain(c.help, I.lang)) + "</div>" : ""), G[c.groupPath]);
         return '<div class="cell' + (c.readonly === "Y" || I.ro ? " ro" : "") + (bad ? " ta-bad" : "") + '"' + a + ">" + lab + fieldBody(I, it, c, G) + (c.help ? '<div class="hp">' + esc(plain(c.help, I.lang)) + "</div>" : "") + "</div>";
@@ -1105,6 +1108,7 @@ var TABRT = (function () {
     var v = W.visualViewport, top = v ? v.offsetTop : 0, h = v ? v.height : W.innerHeight, b = I.edit.el.getBoundingClientRect(), barH = (I.el.querySelector(".ta-bar,.ta-slim") || { offsetHeight: 0 }).offsetHeight || 0, d = 0;
     if (b.bottom > top + h - 12) d = b.bottom - (top + h - 12); if (b.top - d < top + barH + 8) d = b.top - (top + barH + 8);
     if (d && W.scrollBy) W.scrollBy(0, d);
+    if (I.edit.fit) I.edit.fit();
   }
   function netChip(I) { var n = I.el.querySelector(".ta-net"), on = !(W.navigator && W.navigator.onLine === false); if (n) { n.className = "ta-net " + (on ? "on" : "off"); n.textContent = tr(I, on ? "Online" : "Offline"); } }
   function paint(I) {
@@ -1226,6 +1230,7 @@ var TABRT = (function () {
     if (t === "timenow" && !(c.settings && c.settings.countdownduration)) return setV(I, c, row, TPL.BUILTINS.dateToFormat(new Date(), "MM/dd/yyyy h:mm AM"));
     if (t === "stopwatch") { if (I.sw && I.sw.f === c.groupPath) { var secs = Math.round((Date.now() - I.sw.t) / 1000); I.sw = null; setV(I, c, row, String(secs)); } else { I.sw = { f: c.groupPath, t: Date.now() }; paint(I); } return; }
     if (t === "scanner") return scan(I, function (s) { if (s !== null) setV(I, c, row, s); });
+    if (!row && t === "text" && I.ac && I.ac[c.groupPath]) return addrField(I, c, cell, I.ac[c.groupPath]);
     var box = cell.querySelector("[data-ed]") || cell, ctl, opts = choices || c.list || [];
     var shut = function (el) { if (I.edit && I.edit.el === el) I.edit = null; };
     var olbl = function (x) { return esc(plain(x.text === undefined ? x.value : x.text, I.lang)); };
@@ -1246,6 +1251,108 @@ var TABRT = (function () {
     I.edit = { el: ctl, end: fin };
     box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.appendChild(ctl); ctl.focus();
     if (ctl.tagName === "INPUT" && /^(date|datetime-local)$/.test(ctl.type) && typeof ctl.showPicker === "function") { try { ctl.showPicker(); } catch (er) { } }
+  }
+  /* ---------- address search: matches drop down while someone types ----------
+     The settings are on a comment line of the form's own TPL, and @tabAdrHints there finds the matches; this part waits for a
+     pause in the typing, asks one thing at a time, drops late answers and draws the list. The box people type in is never
+     redrawn, so the phone's keyboard stays open. */
+  function acRead(I) {
+    I.ac = {}; I.acHide = {}; I.acMem = {}; I.acBusyTo = 0;
+    var tag = "' >>> Address search (Transform App Builder): ";
+    String(I.A.src).split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l.indexOf(tag) !== 0) return; try { var o = JSON.parse(l.slice(tag.length)); if (o.src && o.pick && o.hits && o.fn) { I.ac[o.src] = o; I.acHide[o.pick] = 1; } } catch (e) { } });
+    try { I.acNear = localStorage.getItem("tabapp-" + I.ns + "-near") || ""; } catch (e) { I.acNear = ""; }
+  }
+  function acPlain(s) { return String(s || "").toLowerCase().replace(/[.,;-]+/g, " ").replace(/\s+/g, " ").trim(); }
+  /* about where the person is, to about ten miles, so near streets come first: only from a position the app already may use */
+  function acNearNow(I) { var g = I.gps; if (g && g.latitude !== "" && isFinite(+g.latitude)) return (+g.latitude).toFixed(1) + "," + (+g.longitude).toFixed(1); return I.acNear || ""; }
+  function acHints(I, q, cfg) {
+    var it; try { it = I.acIt = I.acIt || new TPLA.Interp(I.A.src, null, {}); } catch (e) { return Promise.resolve({ n: 0, st: "err", list: [] }); }
+    it.G = {}; it.depth = 0;
+    return it.run("@tabAdrHints", [q, acNearNow(I), cfg.url || "", cfg.where || "na"]).then(function (s) { var o = JSON.parse(s); if (!Array.isArray(o.list)) o.list = []; return o; }).catch(function () { return { n: 0, st: "err", list: [] }; });
+  }
+  function addrField(I, c, cell, cfg) {
+    var box = cell.querySelector("[data-ed]") || cell, old = String(getV(I, c, null)), id = "taAc" + cell.dataset.ci, w = document.createElement("div");
+    w.className = "ta-ac";
+    w.innerHTML = '<input type="text" class="ta-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">' +
+      '<div class="ta-acp" hidden><ul id="' + id + '" role="listbox"></ul><div class="ta-acs" role="status" aria-live="polite"></div><div class="ta-acf"></div></div>';
+    var inp = w.querySelector("input"), pan = w.querySelector(".ta-acp"), ul = w.querySelector("ul"), say = w.querySelector(".ta-acs"), body = I.el.querySelector(".ta-body");
+    inp.setAttribute("aria-label", plain(c.text || c.groupPath, I.lang)); inp.value = old; ul.setAttribute("aria-label", tr(I, "Matching addresses")); w.querySelector(".ta-acf").textContent = tr(I, "Addresses from OpenStreetMap contributors");
+    var items = [], hi = -1, timer = 0, flying = false, over = false, hold = false, holdT = 0, shownFor = "", lastQ = acPlain(old);
+    function enough(q) { return q.length > 3 && q.replace(/[^a-z\u00c0-\u024f]/g, "").length > 2; }
+    function draw(msg) {
+      ul.innerHTML = items.map(function (x, i) { var sub = x.x === 1 ? tr(I, "That number isn't on the map") : x.x === 2 ? tr(I, "Street only") : x.nm || ""; return '<li role="option" id="' + id + "_" + i + '" data-ac="' + i + '" aria-selected="' + (i === hi) + '">' + esc(x.t) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</li>"; }).join("");
+      say.textContent = msg || ""; say.hidden = !msg; pan.hidden = !items.length && !msg;
+      inp.setAttribute("aria-expanded", String(!pan.hidden && !!items.length)); mark(); fit();
+    }
+    function mark() {
+      ul.querySelectorAll("li").forEach(function (li, i) { li.setAttribute("aria-selected", String(i === hi)); });
+      if (hi >= 0) { inp.setAttribute("aria-activedescendant", id + "_" + hi); var li = ul.children[hi]; if (li && li.offsetTop !== undefined) { if (li.offsetTop < pan.scrollTop) pan.scrollTop = li.offsetTop; else if (li.offsetTop + li.offsetHeight > pan.scrollTop + pan.clientHeight) pan.scrollTop = li.offsetTop + li.offsetHeight - pan.clientHeight; } } else inp.removeAttribute("aria-activedescendant");
+    }
+    /* the list ends above the keyboard */
+    function fit() { if (pan.hidden) return; var v = W.visualViewport, bot = v ? v.offsetTop + v.height : W.innerHeight, room = bot - inp.getBoundingClientRect().bottom - 12; pan.style.maxHeight = Math.max(132, Math.min(380, Math.round(room) || 380)) + "px"; }
+    function top() { var h = (I.el.querySelector(".ta-bar,.ta-slim") || { offsetHeight: 0 }).offsetHeight || 0, d = cell.getBoundingClientRect().top - h - 8 - (W.visualViewport ? W.visualViewport.offsetTop : 0); if (d > 0 && ((W.innerHeight || 0) < 900 || W.innerHeight - inp.getBoundingClientRect().bottom < 320) && W.scrollBy) W.scrollBy(0, d); }
+    /* what is on screen narrows at once, before the next answer is in */
+    function narrow(q) {
+      var ws = q.split(" ").filter(function (x) { return x && !/^(blvd|rd|ln|ct|pkwy|pky|hwy|trl|wy|st|mt|ft|nw|ne|sw|se)$/.test(x); });
+      return items.filter(function (x) { var t = " " + acPlain(x.t + " " + (x.nm || "") + " " + (x.co || "")); return ws.every(function (y) { return t.indexOf(" " + y) >= 0; }); });
+    }
+    function show(r, q) {
+      items = r.list || []; hi = -1; shownFor = q;
+      var off = W.navigator && W.navigator.onLine === false;
+      if (/^err429/.test(r.st || "")) I.acBusyTo = Date.now() + 60000;
+      draw(items.length ? items.length + " " + tr(I, items.length === 1 ? "match" : "matches") : off ? tr(I, "No signal, so no matches. Type the whole address.") : /^err429/.test(r.st || "") ? tr(I, "The address search is busy. Type the whole address, or try again in a minute.") : /^err/.test(r.st || "") ? tr(I, "The address search didn't answer. Keep typing, or type the whole address.") : tr(I, "No match yet. Add the city, or keep what you typed."));
+    }
+    function look() {
+      timer = 0; if (over || flying) return; /* the answer on its way looks again when the text has moved on */
+      var q = acPlain(inp.value); if (!enough(q) || q === shownFor) return;
+      if (I.acMem[q]) return show(I.acMem[q], q);
+      if (W.navigator && W.navigator.onLine === false) return show({ list: [], st: "err" }, q);
+      if (Date.now() < I.acBusyTo) return show({ list: [], st: "err429" }, q);
+      flying = true;
+      acHints(I, inp.value, cfg).then(function (r) {
+        flying = false; if (r.st === "ok") I.acMem[q] = r; if (over) return;
+        if (acPlain(inp.value) === q) show(r, q); else if (!timer) look();
+      });
+    }
+    function typed() {
+      var q = acPlain(inp.value); if (q === lastQ) return; lastQ = q; hi = -1; clearTimeout(timer); timer = 0;
+      if (!enough(q)) { items = []; shownFor = ""; draw(q ? tr(I, "Keep typing: add the street name.") : ""); return; }
+      if (I.acMem[q]) return show(I.acMem[q], q);
+      items = narrow(q); shownFor = ""; draw(tr(I, "Looking for matches...")); timer = setTimeout(look, I.acWait || 350);
+    }
+    function close() { if (over) return false; over = true; clearTimeout(timer); clearTimeout(holdT); if (I.edit && I.edit.el === w) I.edit = null; if (body) body.style.paddingBottom = ""; return true; }
+    function pick(i) {
+      var x = items[i]; if (!x || over) return;
+      if (x.x === 2) { inp.value = " " + x.t; lastQ = acPlain(inp.value); items = []; hi = -1; shownFor = lastQ; clearTimeout(timer); draw(tr(I, "Now type the house number in front.")); inp.focus(); try { inp.setSelectionRange(0, 0); } catch (e) { } return; }
+      if (!close() || !I.rec) return;
+      var d = I.rec.data; d[cfg.hits] = JSON.stringify({ n: 1, st: "ok", say: "", list: [x] }); d[c.groupPath] = x.t; I.rec.dirty = true;
+      if (x.x === 0 && x.la !== "") { I.acNear = (+x.la).toFixed(1) + "," + (+x.lo).toFixed(1); try { localStorage.setItem("tabapp-" + I.ns + "-near", I.acNear); } catch (e) { } }
+      paint(I); runOn(I, [cfg.fn], ["pick", "1"], null).then(function () { if (I.rec && I.rec.data === d && d[cfg.hits] === "") delete d[cfg.hits]; }); runOn(I, ["*changedCatchAll"], [c.groupPath], null);
+    }
+    function fin() {
+      if (over) return; var q = acPlain(inp.value), v = inp.value.replace(/\s+/g, " ").trim();
+      /* the whole address was typed and it is the first match */
+      if (v !== old && shownFor === q && items[0] && items[0].e === 1) return pick(0);
+      close(); if (!I.rec) return; if (v === old) { paint(I); return; } setV(I, c, null, v);
+    }
+    w.addEventListener("pointerdown", function (e) { if (e.target === inp) return; hold = true; clearTimeout(holdT); holdT = setTimeout(function () { hold = false; }, 4000); });
+    w.addEventListener("mousedown", function (e) { if (e.target !== inp) e.preventDefault(); /* the box keeps the keyboard */ });
+    ["pointerup", "pointercancel"].forEach(function (n) { w.addEventListener(n, function () { clearTimeout(holdT); holdT = setTimeout(function () { hold = false; if (!over && document.activeElement !== inp) inp.focus(); }, 600); }); });
+    w.addEventListener("click", function (e) { e.stopPropagation(); var li = e.target.closest("[data-ac]"); if (li) pick(+li.dataset.ac); });
+    inp.addEventListener("input", typed);
+    inp.addEventListener("blur", function () { if (hold) return; fin(); });
+    inp.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!items.length) return; e.preventDefault(); if (pan.hidden) { pan.hidden = false; inp.setAttribute("aria-expanded", "true"); } hi = e.key === "ArrowDown" ? (hi + 1) % items.length : (hi <= 0 ? items.length : hi) - 1; mark(); return; }
+      if (e.key === "Enter") { e.preventDefault(); if (hi >= 0 && !pan.hidden) pick(hi); else fin(); return; }
+      if (e.key === "Escape") { if (!pan.hidden) { e.preventDefault(); pan.hidden = true; hi = -1; mark(); inp.setAttribute("aria-expanded", "false"); return; } if (close()) paint(I); }
+    });
+    I.edit = { el: w, end: fin, fit: fit };
+    box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.style.overflow = "visible"; box.appendChild(w);
+    cell.style.zIndex = "4"; /* over the fields below it, under the bar */ if (body) body.style.paddingBottom = "60vh";
+    inp.focus(); try { inp.setSelectionRange(old.length, old.length); } catch (e) { } top();
+    /* a position the person already lets this app use makes the near streets come first; nothing is asked for here */
+    try { if (!I.gps && W.navigator.permissions) W.navigator.permissions.query({ name: "geolocation" }).then(function (p) { if (p && p.state === "granted") gpsNow(I); }, function () { }); } catch (e) { }
   }
   function toIso(v) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v)); return m ? m[3] + "-" + pad2(+m[1]) + "-" + pad2(+m[2]) : String(v); }
   function fromIso(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v)); return m ? m[2] + "/" + m[3] + "/" + m[1] : v; }

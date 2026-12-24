@@ -67,3 +67,12 @@ textarea.ta-in{min-height:90px}
 .ta-logo{height:30px;max-width:120px;object-fit:contain;border-radius:4px;flex:none}
 .ta-sec.ta-del{color:#B3261E;border-color:#B3261E;flex:0 0 auto}
 .ta-done{text-align:center;padding-top:40px}.ta-donemsg{font-size:18px;font-weight:600;margin:0 0 18px}
+.ta-ac{position:relative}
+.ta-acp{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:21;background:#fff;color:#1E2328;border:1px solid #9AA6B2;border-radius:9px;box-shadow:0 10px 28px rgba(0,0,0,.24);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ta-acp ul{list-style:none;margin:0;padding:0}
+.ta-acp li{padding:11px 12px;min-height:46px;border-bottom:1px solid #E6E9ED;cursor:pointer;overflow-wrap:anywhere;line-height:1.35;font-weight:400}
+.ta-acp li small{display:block;color:#5B6470;font-size:12.5px}
+.ta-acp li[aria-selected=true],.ta-acp li:active{background:#E3EDFC}
+.ta-acs{padding:9px 12px;font-size:13.5px;color:#3A4048}.ta-acs[hidden]{display:none}
+.ta-acf{padding:0 12px 8px;font-size:11.5px;color:#5B6470}
+@media (hover:hover){.ta-acp li:hover{background:#F0F4FA}}
