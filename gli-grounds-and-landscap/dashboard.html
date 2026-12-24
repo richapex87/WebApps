@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grounds and Landscape Inspection Dashboard</title>
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--ink:#17202b;--ink2:#5b6675;--line:#dfe4ea;--pri:#0B558E;--sec:#F28C28;--good:#198038;--watch:#b28600;--bad:#da1e28;--head:#0B558E;--headink:#fff;--chip:#eef2f6;--shadow:0 2px 8px rgba(16,24,40,.08);--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+header{background:var(--head);color:var(--headink);display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+header h1{font-size:18px;margin:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:12px;opacity:.85}
+#logo{height:34px;width:auto;border-radius:6px;display:none;background:#fff;padding:2px}
+.sp{flex:1}
+.hc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hb{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:var(--headink);border-radius:9px;height:34px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hb:hover{background:rgba(255,255,255,.24)}
+.hb.on{background:rgba(255,255,255,.34)}
+header select.hb option{color:#17202b}
+.badge{background:var(--sec);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;min-width:18px;text-align:center}
+#wrap{display:flex;min-height:calc(100vh - 56px)}
+#fp{width:270px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:12px;overflow:auto;max-height:calc(100vh - 56px);position:sticky;top:56px}
+#fp.hide{display:none}
+#fp h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin:4px 0 10px;display:flex;align-items:center}
+#fp h2 button{margin-left:auto}
+.fl{margin-bottom:10px}
+.fl>label{font-size:12px;font-weight:600;color:var(--ink2);display:block;margin-bottom:3px}
+.ms{position:relative}
+.ms>button{width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms>button.act{border-color:var(--pri);box-shadow:inset 3px 0 0 var(--pri)}
+.ms .dd{display:none;position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto;padding:4px}
+.ms.open .dd{display:block}
+.ms .dd label{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.ms .dd label:hover{background:var(--chip)}
+.ms .dd .n{margin-left:auto;color:var(--ink2);font-size:11px}
+main{flex:1;min-width:0;padding:14px}
+#alert{display:none;background:var(--bad);color:#fff;border-radius:var(--r);padding:10px 14px;margin-bottom:12px;cursor:pointer;box-shadow:var(--shadow)}
+#demo{display:none;background:var(--chip);border:1px dashed var(--ink2);border-radius:var(--r);padding:8px 12px;margin-bottom:12px;font-size:13px;color:var(--ink2)}
+#kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;position:relative;border-left:5px solid var(--pri);transition:transform .15s,box-shadow .15s}
+.kpi:hover,.pane:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(16,24,40,.14)}
+.kpi .kl{font-size:12px;color:var(--ink2);font-weight:600;padding-right:44px}
+.kpi .kv{font-size:26px;font-weight:700;margin-top:2px}
+.kpi .kd{font-size:12px;color:var(--ink2)}
+.kpi .kf{position:absolute;top:10px;right:10px;font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 7px;color:#fff}
+.kpi.good{border-left-color:var(--good)}.kpi.good .kf{background:var(--good)}
+.kpi.watch{border-left-color:var(--watch)}.kpi.watch .kf{background:var(--watch)}
+.kpi.action{border-left-color:var(--bad)}.kpi.action .kf{background:var(--bad)}
+.kpi .ki{position:absolute;bottom:8px;right:10px;border:0;background:none;cursor:pointer;color:var(--ink2);font-size:14px;padding:0}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pane{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;min-width:0;transition:transform .15s,box-shadow .15s}
+.pane.s1{grid-column:span 1}.pane.s2{grid-column:span 2}.pane.s3{grid-column:span 3}
+.ph{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.ph h3{margin:0;font-size:14.5px;flex:1;min-width:120px}
+.pb{border:1px solid var(--line);background:var(--bg);border-radius:8px;height:28px;padding:0 8px;cursor:pointer;font-size:12.5px}
+.pb:hover{border-color:var(--pri)}
+select.pb{padding:0 4px}
+.chart svg{width:100%;height:auto;display:block}
+.chart .el{cursor:pointer}
+.chart .el:hover{opacity:.8}
+.ai{display:none;margin-top:8px;background:var(--chip);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.ai.on{display:block}
+.ai .demo{color:#7b3fe4;font-weight:600;font-size:12px;margin-bottom:4px}
+.ai ul{margin:4px 0 4px 18px;padding:0}
+.empty{color:var(--ink2);padding:30px 0;text-align:center}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.t th{position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none;font-size:12px;color:var(--ink2)}
+table.t th .rz{resize:horizontal;overflow:hidden;min-width:60px;white-space:nowrap}
+table.t tbody tr{cursor:pointer}
+table.t tbody tr:hover{background:var(--chip)}
+table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{max-height:520px;overflow:auto}
+.pill{display:inline-block;border-radius:8px;padding:0 7px;font-size:11.5px;font-weight:600;color:#fff;background:var(--ink2)}
+.pill.ok{background:var(--good)}.pill.no{background:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(10,16,24,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.box{background:var(--panel);color:var(--ink);border-radius:16px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.box .mh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.box .mh h3{margin:0;flex:1;font-size:16px}
+.box .mb{padding:14px 16px;overflow:auto}
+.box .mf{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.tb{border:1px solid var(--line);background:var(--bg);border-radius:9px;height:34px;padding:0 12px;cursor:pointer}
+.tb.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.ccl{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ccl li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--panel)}
+.ccl li:last-child{border-bottom:0}
+.ccl li.drag{opacity:.45}
+.ccl li.over{box-shadow:inset 0 2px 0 var(--pri)}
+.ccl .hd{cursor:grab;color:var(--ink2);user-select:none;padding:0 4px}
+.ccl label{flex:1;display:flex;align-items:center;gap:8px;cursor:pointer}
+.ccl .mv{border:1px solid var(--line);background:var(--bg);border-radius:6px;width:26px;height:24px;cursor:pointer;padding:0}
+.ccl .kd{color:var(--ink2);font-size:11.5px}
+#printArea{display:none}
+.svq{padding:10px 2px;border-bottom:1px solid var(--line)}.svq:last-child{border-bottom:0}
+.svh{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:6px}
+.svl{font-weight:600}.svl small,.svb small{display:block;font-weight:400;font-size:12px;color:var(--ink2)}
+.svb{text-align:right}.svb b{font-size:22px}
+.svbar{display:flex;height:24px;border-radius:6px;overflow:hidden;gap:1px}.svbar span{color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:3px}
+.svk{font-size:11.5px;color:var(--ink2);margin-top:5px;line-height:1.7}.svk i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000}#printArea table{border-collapse:collapse;width:100%;font-size:11px}#printArea th,#printArea td{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top}#printArea h2{margin:0 0 6px}}
+.frm{display:grid;grid-template-columns:170px 1fr;gap:8px 10px;align-items:center;margin-bottom:12px}
+.frm input[type=text],.frm input[type=password],.frm input[type=number],.frm select{width:100%;border:1px solid var(--line);border-radius:8px;height:32px;padding:0 8px;background:var(--bg)}
+.frm .hint{grid-column:2;font-size:12px;color:var(--ink2);margin-top:-4px}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:8px 12px}
+legend{font-weight:650;padding:0 4px}
+.rec h4{margin:12px 0 4px;font-size:13px;color:var(--pri)}
+.rec dl{display:grid;grid-template-columns:200px 1fr;gap:4px 10px;margin:0}
+.rec dt{color:var(--ink2);font-size:12.5px}
+.rec dd{margin:0}
+.rec img{max-width:220px;max-height:180px;border-radius:8px;border:1px solid var(--line);margin:2px 4px 2px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202b;color:#fff;border-radius:10px;padding:8px 14px;display:none;z-index:60;max-width:90vw}
+@media (max-width:1100px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pane.s3{grid-column:span 2}}
+@media (max-width:760px){#grid{grid-template-columns:1fr}.pane.s1,.pane.s2,.pane.s3{grid-column:span 1}#fp{position:fixed;left:0;top:56px;bottom:0;z-index:40;box-shadow:0 8px 30px rgba(0,0,0,.25)}.frm{grid-template-columns:1fr}.frm .hint{grid-column:1}.rec dl{grid-template-columns:1fr}}
+.swatches{display:flex;flex-wrap:wrap;gap:5px}
+.swatches button{width:26px;height:26px;border-radius:6px;border:2px solid transparent;padding:0}
+.swatches button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
+.cpw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cpb{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 8px 0 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;max-width:260px}
+.cpb:hover{border-color:var(--acc,var(--ink2))}
+.cps{width:24px;height:24px;border-radius:6px;border:1px solid rgba(0,0,0,.2);flex:none;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%);background-size:8px 8px;background-position:0 0,4px 4px}
+.cps[style*="#"]{background-image:none}
+.cpv{font-family:var(--mono);font-size:12px}
+.cpn{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
+.cpc{font-size:11px;color:var(--ink2)}
+.cpop{position:fixed;z-index:200;width:330px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:10px}
+.cprow{display:flex;gap:10px;align-items:flex-start}
+.cpwheel{width:150px;height:150px;flex:none;cursor:crosshair;touch-action:none;border-radius:50%}
+.cpcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.cpl{display:block;font-size:11.5px;color:var(--ink2)}
+.cpl input{display:block;width:100%;margin-top:2px}
+.cpl input[type=range]{padding:0;height:18px}
+.cpg3,.cpg4{display:grid;gap:4px;font-size:11px;color:var(--ink2)}
+.cpg3{grid-template-columns:repeat(3,1fr)}.cpg4{grid-template-columns:repeat(4,1fr)}
+.cpg3 input,.cpg4 input{width:100%;padding:2px 3px;height:26px;font-size:12px}
+.cpcmp{display:flex;height:20px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.cpcmp span{flex:1}.cpcmpw{display:flex;gap:6px;align-items:center}.cpcmpw .cpcmp{flex:1}.cpdrop{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;min-width:30px;height:24px}.cpop.cpdropping{opacity:.55}.cpnodrop{margin-right:auto;align-self:center;font-size:11px;color:var(--ink2)}
+.cpsw{max-height:120px;overflow:auto;padding:2px}
+.cpsw button{width:22px;height:22px}
+.cpf{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.cpw .cpb{height:34px}.dcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}.dcols label{display:block;font-size:12px;color:var(--ink2);margin-bottom:2px}
+</style>
+</head>
+<body>
+<header>
+  <button class="hb" id="bFilt" title="Show or hide filters">&#9660; Filters <span class="badge" id="fCount" style="display:none">0</span></button>
+  <img id="logo" alt="">
+  <div style="min-width:0"><h1 id="ttl"></h1><div class="sub" id="src"></div></div>
+  <div class="sp"></div>
+  <div class="hc">
+    <select class="hb" id="per" title="Period"></select>
+    <select class="hb" id="thm" title="Theme"></select>
+    <button class="hb" id="bLbl" title="Show values on the charts">Labels</button>
+    <button class="hb" id="bAlert" title="Quality alerts">Alerts</button>
+    <button class="hb" id="bSnd" title="Sounds on or off">Sound</button>
+    <button class="hb" id="bFile" title="Load records files downloaded from the app" style="display:none">Load files</button>
+    <button class="hb" id="bRef" title="Load the records again">Refresh</button>
+    <button class="hb" id="bAppSet" title="App Settings: values the app pulls in" style="display:none">App Settings</button>
+    <button class="hb" id="bSet" title="Settings">Settings</button>
+  </div>
+</header>
+<div id="wrap">
+  <aside id="fp"><h2>Filters <button class="pb" id="fClr">Clear all</button></h2><div id="flist"></div></aside>
+  <main>
+    <div id="demo"></div>
+    <div id="alert"></div>
+    <div id="kpis"></div>
+    <div id="grid"></div>
+  </main>
+</div>
+<div id="toast"></div>
+<input type="file" id="fRec" accept=".json,.csv,application/json,text/csv" multiple hidden>
+<script>
+var CFG={"formid":"GLI_GROUNDS_AND_LANDSCAP","formname":"Grounds and Landscape Inspection","pri":"#2E7D32","sec":"#F9A825","proxyurl":"","aiservice":"gemini","aimodel":"gemini-3.1-flash-lite","fields":[{"p":"InspectionDate","l":"Inspection date","t":"date","pg":"Property and Contractor","k":"date"},{"p":"Inspector","l":"Inspector","t":"text","pg":"Property and Contractor","k":"text"},{"p":"PropertyName","l":"Property name","t":"text","pg":"Property and Contractor","k":"text"},{"p":"TypedAddress","l":"Type the address instead","t":"buttonlist","pg":"Property and Contractor","ch":[["Yes","On"],["No","Off"]],"k":"yn"},{"p":"PropertyAddress","l":"Property address","t":"text","pg":"Property and Contractor","k":"text"},{"p":"AddressMatches","l":"Best matches","t":"buttonlist","pg":"Property and Contractor","ch":[["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]],"k":"dim"},{"p":"MatchedAddress","l":"Matched address","t":"text","pg":"Property and Contractor","k":"text"},{"p":"Latitude","l":"Latitude","t":"text","pg":"Property and Contractor","k":"text"},{"p":"Longitude","l":"Longitude","t":"text","pg":"Property and Contractor","k":"text"},{"p":"County","l":"County","t":"text","pg":"Property and Contractor","k":"text"},{"p":"LandscapeContractor","l":"Landscape contractor","t":"text","pg":"Property and Contractor","k":"text"},{"p":"PropertyType","l":"Property type","t":"list","pg":"Property and Contractor","ch":[["Office park","Office park"],["HOA or condo","HOA or condo"],["Apartment community","Apartment community"],["Retail center","Retail center"],["School or campus","School or campus"],["Hospital","Hospital"],["Park","Park"],["Industrial site","Industrial site"]],"k":"dim"},{"p":"WalkedWithContractor","l":"Walked with contractor","t":"buttonlist","pg":"Property and Contractor","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"MowingHeightAndEvenCut","l":"Mowing height and even cut","t":"buttonlist","pg":"Lawn and Edging","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"TurfColorAndDensity","l":"Turf color and density","t":"buttonlist","pg":"Lawn and Edging","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"WeedsInTurf","l":"Weeds in turf","t":"buttonlist","pg":"Lawn and Edging","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"EdgingAlongWalksAndCurbs","l":"Edging along walks and curbs","t":"buttonlist","pg":"Lawn and Edging","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"TrimmingAroundTreesAndPosts","l":"Trimming around trees and posts","t":"buttonlist","pg":"Lawn and Edging","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"Clippings","l":"Clippings","t":"buttonlist","pg":"Lawn and Edging","ch":[["Cleaned up","Cleaned up"],["Clumps left","Clumps left"],["On pavement","On pavement"]],"k":"dim"},{"p":"BrownPatches","l":"Brown patches","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"Grubs","l":"Grubs","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"Fungus","l":"Fungus","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"DrySpots","l":"Dry spots","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"StandingWater","l":"Standing water","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"RutsFromMowers","l":"Ruts from mowers","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"BareSoil","l":"Bare soil","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"PetDamage","l":"Pet damage","t":"buttonlist","pg":"Lawn and Edging","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"WeedsInBeds","l":"Weeds in beds","t":"buttonlist","pg":"Shrubs, Flowers and Trees","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"MulchDepth","l":"Mulch depth","t":"number","pg":"Shrubs, Flowers and Trees","k":"num"},{"p":"MulchPiledAgainstTreeTrunks","l":"Mulch piled against tree trunks","t":"buttonlist","pg":"Shrubs, Flowers and Trees","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"ShrubPruningAndShape","l":"Shrub pruning and shape","t":"buttonlist","pg":"Shrubs, Flowers and Trees","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"SeasonalFlowers","l":"Seasonal flowers","t":"buttonlist","pg":"Shrubs, Flowers and Trees","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"DeadPlantsToReplace","l":"Dead plants to replace","t":"integer","pg":"Shrubs, Flowers and Trees","k":"num"},{"p":"TreeHealthAndLowLimbs","l":"Tree health and low limbs","t":"buttonlist","pg":"Shrubs, Flowers and Trees","ch":[["Good","Good"],["Fair","Fair"],["Poor","Poor"]],"k":"dim"},{"p":"ShrubsBlockSignsLightsOrWind","l":"Shrubs block signs, lights or windows","t":"buttonlist","pg":"Shrubs, Flowers and Trees","ch":[["Yes","Yes"],["No","No"]],"k":"yn"},{"p":"PlantProblemPhoto","l":"Plant problem photo","t":"photo","pg":"Shrubs, Flowers and Trees","k":"media"},{"p":"PlantAndLikelyProblem","l":"Plant and likely problem","t":"text","pg":"Shrubs, Flowers and Trees","k":"text"},{"p":"SprinklerHeadsUprightAndUnbr","l":"Sprinkler heads upright and unbroken","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"NoOversprayOnWalksOrBuilding","l":"No overspray on walks or buildings","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"NoLeaksOrSoggyAreas","l":"No leaks or soggy areas","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"WalksFreeOfTripHazards","l":"Walks free of trip hazards","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"DrainsAndSwalesClear","l":"Drains and swales clear","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"LitterPickedUp","l":"Litter picked up","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"DogStationsStocked","l":"Dog stations stocked","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"BenchesAndSignsClean","l":"Benches and signs clean","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"SiteLightsWorking","l":"Site lights working","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["Pass","Pass"],["Fail","Fail"],["N/A","N/A"]],"k":"flag"},{"p":"IrrigationController","l":"Irrigation controller","t":"buttonlist","pg":"Irrigation, Paving and Litter","ch":[["On schedule","On schedule"],["Off","Off"],["Fault showing","Fault showing"]],"k":"dim"},{"p":"OverallScoreOutOf100","l":"Overall score out of 100","t":"number","pg":"Score and Punch List","k":"num"},{"p":"WorkNeeded","l":"Work needed","t":"text","pg":"Score and Punch List","k":"text","g":"Punchlist"},{"p":"LocationOnSite","l":"Location on site","t":"text","pg":"Score and Punch List","k":"text","g":"Punchlist"},{"p":"TypeOfWork","l":"Type of work","t":"list","pg":"Score and Punch List","ch":[["Mowing and edging","Mowing and edging"],["Weeding","Weeding"],["Pruning","Pruning"],["Plant replacement","Plant replacement"],["Mulch","Mulch"],["Irrigation repair","Irrigation repair"],["Tree work","Tree work"],["Litter","Litter"],["Paving repair","Paving repair"]],"k":"dim","g":"Punchlist"},{"p":"PaidUnder","l":"Paid under","t":"buttonlist","pg":"Score and Punch List","ch":[["Contract","Contract"],["Extra - quote","Extra - quote"],["Owner","Owner"]],"k":"dim","g":"Punchlist"},{"p":"FinishBy","l":"Finish by","t":"date","pg":"Score and Punch List","k":"date","g":"Punchlist"},{"p":"Photo","l":"Photo","t":"photo","pg":"Score and Punch List","k":"media","g":"Punchlist"},{"p":"InspectionResult","l":"Inspection result","t":"list","pg":"Score and Punch List","ch":[["Meets the contract","Meets the contract"],["Fix the punch list","Fix the punch list"],["Below standard","Below standard"]],"k":"dim"},{"p":"NextInspection","l":"Next inspection","t":"date","pg":"Score and Punch List","k":"date"},{"p":"ContractorSignature","l":"Contractor signature","t":"signature","pg":"Score and Punch List","k":"media"},{"p":"IWalkedTheWholePropertyAndRa","l":"I walked the whole property and rated what I saw on this date.","t":"buttonlist","pg":"Sign Off","ch":[["I confirm","I confirm"]],"k":"dim"},{"p":"Signature","l":"Signature","t":"signature","pg":"Sign Off","k":"media"}],"groups":[{"p":"Punchlist","l":"Punch list","fields":[{"p":"WorkNeeded","l":"Work needed","t":"text","pg":"Score and Punch List","k":"text","g":"Punchlist"},{"p":"LocationOnSite","l":"Location on site","t":"text","pg":"Score and Punch List","k":"text","g":"Punchlist"},{"p":"TypeOfWork","l":"Type of work","t":"list","pg":"Score and Punch List","ch":[["Mowing and edging","Mowing and edging"],["Weeding","Weeding"],["Pruning","Pruning"],["Plant replacement","Plant replacement"],["Mulch","Mulch"],["Irrigation repair","Irrigation repair"],["Tree work","Tree work"],["Litter","Litter"],["Paving repair","Paving repair"]],"k":"dim","g":"Punchlist"},{"p":"PaidUnder","l":"Paid under","t":"buttonlist","pg":"Score and Punch List","ch":[["Contract","Contract"],["Extra - quote","Extra - quote"],["Owner","Owner"]],"k":"dim","g":"Punchlist"},{"p":"FinishBy","l":"Finish by","t":"date","pg":"Score and Punch List","k":"date","g":"Punchlist"},{"p":"Photo","l":"Photo","t":"photo","pg":"Score and Punch List","k":"media","g":"Punchlist"}]}],"survey":false,"anon":false,"made":"122426.1509","cp":[["Navy","#0B558E"],["Royal Blue","#2251CC"],["Indigo","#3949AB"],["Midnight","#1A237E"],["Ocean","#01579B"],["Teal","#00897B"],["Emerald","#00695C"],["Forest","#2E7D32"],["Olive","#556B2F"],["Charcoal","#37474F"],["Steel","#455A64"],["Slate","#546E7A"],["Crimson","#C62828"],["Burgundy","#800020"],["Plum","#7B2CBF"],["Grape","#5E35B1"],["Magenta","#AD1457"],["Burnt Orange","#D35400"],["Copper","#B7410E"],["Coffee","#6D4C41"],["Black","#111111"],["Amber","#F28C28"],["Gold","#F5B301"],["Mustard","#E1AD01"],["Butter","#FFD54F"],["Peach","#FFAB76"],["Coral","#FF6F61"],["Salmon","#FA8072"],["Red","#E53935"],["Rose","#EC407A"],["Orchid","#BA68C8"],["Lavender","#9575CD"],["Sky","#29B6F6"],["Cyan","#00BCD4"],["Aqua","#4DD0E1"],["Ice","#B3E5FC"],["Mint","#26C6A0"],["Lime","#8BC34A"],["Chartreuse","#C0CA33"],["Sand","#D4A373"],["Silver","#90A4AE"],["Forest and Gold main","#1B5E20"],["High Contrast main","#000000"],["High Contrast accent","#FFD600"],["Copper Drum main","#B87333"],["Copper Drum accent","#1F6F6B"],["Espresso Night main","#3E2723"],["Espresso Night accent","#C8A27A"],["Irish Creme accent","#D9C29A"],["Brazilian Coffee main","#5D4037"],["Brazilian Coffee accent","#FFC107"],["Sicilian Lemon main","#1F4E9C"],["Sicilian Lemon accent","#F7D116"],["Egyptian Cotton main","#1F3A5F"],["Egyptian Cotton accent","#D8C3A5"],["Spanish Siesta main","#C1440E"],["Spanish Siesta accent","#F2B134"],["Command Console main","#E8863A"],["Command Console accent","#9C9CFF"],["Neon Grid main","#FF2BD6"],["Neon Grid accent","#00B8D4"],["Phosphor Terminal main","#00A843"],["Phosphor Terminal accent","#FFB300"],["Starship Bridge main","#1E88E5"],["Prime Time 90s accent","#00A6A6"],["Retro Dashboard main","#2E3A46"],["Retro Dashboard accent","#FF9F1C"],["Lakefront main","#0077B6"],["Lakefront accent","#48CAE4"],["Bears main","#0B162A"],["Bears accent","#C83803"],["Cubs main","#0E3386"],["Cubs accent","#CC3433"],["White Sox main","#27251F"],["White Sox accent","#A2AAAD"],["Bulls main","#CE1141"],["Blackhawks main","#CF0A2C"],["Safety Stripe main","#1F1F1F"],["Safety Stripe accent","#FFC400"],["Brushed Steel accent","#FF6D00"],["Drafting Blueprint main","#0D47A1"],["Drafting Blueprint accent","#42A5F5"],["Hi-Vis accent","#76B900"],["Caution Red main","#B71C1C"],["Machine Green main","#3E5F4A"],["Machine Green accent","#9E9E9E"],["Farm Stand accent","#F9A825"],["Spice Market main","#B23A1A"],["Spice Market accent","#E1A100"],["Paris Bistro main","#8B1E2D"],["Olive and Wine accent","#722F37"],["Berry Patch main","#6A1B9A"],["Citrus Grove main","#EF6C00"],["Citrus Grove accent","#7CB342"],["Boardroom accent","#8A9BB0"],["Clean Paper main","#00796B"],["Charcoal and Teal main","#263238"],["Royal Blue accent","#5C6BC0"],["Harvest Autumn main","#A0410D"],["Harvest Autumn accent","#6D1B1B"],["Winter Frost main","#1565C0"],["Winter Frost accent","#78909C"],["Southwest Desert main","#C2571A"],["Southwest Desert accent","#1A9E9E"],["Spring Bloom main","#D81B60"],["Spring Bloom accent","#43A047"],["Midwest Prairie main","#8D6E63"],["Gulf Coast main","#00838F"],["Gulf Coast accent","#FF7043"],["Art Deco accent","#C9A227"],["Chalkboard main","#2F4F3A"],["Chalkboard accent","#D9A520"],["Notebook main","#1A4FA0"],["Notebook accent","#E0464E"],["Bauhaus main","#D7263D"],["Bauhaus accent","#1B4D9C"],["Aurora Glass main","#6D28D9"],["Aurora Glass accent","#EC4899"],["Pixel Arcade main","#FF3864"],["Pixel Arcade accent","#2DE2E6"],["Newsprint main","#1A1A1A"],["Newsprint accent","#B22222"],["Galaxy Far Away main","#FFE81F"],["Galaxy Far Away accent","#4FC3F7"],["88 MPH accent","#FF1744"],["Bel-Air 1990 main","#E91E63"],["Bel-Air 1990 accent","#00BFA5"],["Ocean Drive 1986 accent","#26C6DA"],["Madison Ave 1962 accent","#D4A017"],["Kansas City BBQ main","#E65100"],["Tokyo Street Race main","#FF2E88"],["Tokyo Street Race accent","#00E5FF"],["Mardi Gras main","#5B2C83"],["Mardi Gras accent","#F2C14E"],["Havana Nights accent","#FF6F91"],["Nashville Honky Tonk main","#2C4A75"],["Nashville Honky Tonk accent","#FF4FA3"],["Motor City Muscle accent","#FFFFFF"],["Friday Night Lights main","#7B1E2B"],["Friday Night Lights accent","#F2B705"],["Stars and Stripes main","#3C3B6E"],["Stars and Stripes accent","#B22234"],["True North main","#D52B1E"],["France main","#0055A4"],["France accent","#EF4135"],["Mexico main","#006847"],["Mexico accent","#CE1126"],["Italy main","#008C45"],["Italy accent","#CD212A"],["Spain main","#AA151B"],["Spain accent","#F1BF00"],["Sunshine State main","#00A3AD"],["Sunshine State accent","#FF8F00"],["California Dreams main","#E8590C"],["California Dreams accent","#7048E8"],["Home On The Range main","#8D2B1E"],["Native Nation main","#A0522D"],["Native Nation accent","#1F8A8A"],["Gold Rush accent","#D4AF37"],["Campground main","#2E5E3A"],["Island Breeze accent","#F4D03F"],["Nighttime Luau main","#0B3D4A"],["Beachfront main","#0277BD"],["Beachfront accent","#E9C46A"],["Argyle Sweater main","#2E5E4E"],["Paisley Tie main","#4A148C"],["Jazz Time main","#1A1A2E"],["Dance Club main","#7C4DFF"],["Dance Club accent","#FF4081"],["Breaking Away main","#212121"],["Breaking Away accent","#FDD835"],["Purple Rain accent","#B388FF"],["Winter Dusk main","#283593"],["Winter Dusk accent","#F48FB1"],["Fireplace main","#8D3B2F"],["Bakery main","#8D5524"],["Bakery accent","#F06292"],["Poolside main","#0097A7"],["Poolside accent","#FF5252"],["Spinning Metal accent","#FF6F00"],["Southeast Poultry main","#729B4C"],["Southeast Poultry accent","#A0672E"]],"cs":[["Amber","#F28C28"],["Gold","#F5B301"],["Mustard","#E1AD01"],["Butter","#FFD54F"],["Peach","#FFAB76"],["Coral","#FF6F61"],["Salmon","#FA8072"],["Red","#E53935"],["Rose","#EC407A"],["Orchid","#BA68C8"],["Lavender","#9575CD"],["Sky","#29B6F6"],["Cyan","#00BCD4"],["Aqua","#4DD0E1"],["Ice","#B3E5FC"],["Mint","#26C6A0"],["Lime","#8BC34A"],["Chartreuse","#C0CA33"],["Sand","#D4A373"],["Silver","#90A4AE"],["Navy","#0B558E"],["Royal Blue","#2251CC"],["Indigo","#3949AB"],["Midnight","#1A237E"],["Ocean","#01579B"],["Teal","#00897B"],["Emerald","#00695C"],["Forest","#2E7D32"],["Olive","#556B2F"],["Charcoal","#37474F"],["Steel","#455A64"],["Slate","#546E7A"],["Crimson","#C62828"],["Burgundy","#800020"],["Plum","#7B2CBF"],["Grape","#5E35B1"],["Magenta","#AD1457"],["Burnt Orange","#D35400"],["Copper","#B7410E"],["Coffee","#6D4C41"],["Black","#111111"],["Forest and Gold main","#1B5E20"],["High Contrast main","#000000"],["High Contrast accent","#FFD600"],["Copper Drum main","#B87333"],["Copper Drum accent","#1F6F6B"],["Espresso Night main","#3E2723"],["Espresso Night accent","#C8A27A"],["Irish Creme accent","#D9C29A"],["Brazilian Coffee main","#5D4037"],["Brazilian Coffee accent","#FFC107"],["Sicilian Lemon main","#1F4E9C"],["Sicilian Lemon accent","#F7D116"],["Egyptian Cotton main","#1F3A5F"],["Egyptian Cotton accent","#D8C3A5"],["Spanish Siesta main","#C1440E"],["Spanish Siesta accent","#F2B134"],["Command Console main","#E8863A"],["Command Console accent","#9C9CFF"],["Neon Grid main","#FF2BD6"],["Neon Grid accent","#00B8D4"],["Phosphor Terminal main","#00A843"],["Phosphor Terminal accent","#FFB300"],["Starship Bridge main","#1E88E5"],["Prime Time 90s accent","#00A6A6"],["Retro Dashboard main","#2E3A46"],["Retro Dashboard accent","#FF9F1C"],["Lakefront main","#0077B6"],["Lakefront accent","#48CAE4"],["Bears main","#0B162A"],["Bears accent","#C83803"],["Cubs main","#0E3386"],["Cubs accent","#CC3433"],["White Sox main","#27251F"],["White Sox accent","#A2AAAD"],["Bulls main","#CE1141"],["Blackhawks main","#CF0A2C"],["Safety Stripe main","#1F1F1F"],["Safety Stripe accent","#FFC400"],["Brushed Steel accent","#FF6D00"],["Drafting Blueprint main","#0D47A1"],["Drafting Blueprint accent","#42A5F5"],["Hi-Vis accent","#76B900"],["Caution Red main","#B71C1C"],["Machine Green main","#3E5F4A"],["Machine Green accent","#9E9E9E"],["Farm Stand accent","#F9A825"],["Spice Market main","#B23A1A"],["Spice Market accent","#E1A100"],["Paris Bistro main","#8B1E2D"],["Olive and Wine accent","#722F37"],["Berry Patch main","#6A1B9A"],["Citrus Grove main","#EF6C00"],["Citrus Grove accent","#7CB342"],["Boardroom accent","#8A9BB0"],["Clean Paper main","#00796B"],["Charcoal and Teal main","#263238"],["Royal Blue accent","#5C6BC0"],["Harvest Autumn main","#A0410D"],["Harvest Autumn accent","#6D1B1B"],["Winter Frost main","#1565C0"],["Winter Frost accent","#78909C"],["Southwest Desert main","#C2571A"],["Southwest Desert accent","#1A9E9E"],["Spring Bloom main","#D81B60"],["Spring Bloom accent","#43A047"],["Midwest Prairie main","#8D6E63"],["Gulf Coast main","#00838F"],["Gulf Coast accent","#FF7043"],["Art Deco accent","#C9A227"],["Chalkboard main","#2F4F3A"],["Chalkboard accent","#D9A520"],["Notebook main","#1A4FA0"],["Notebook accent","#E0464E"],["Bauhaus main","#D7263D"],["Bauhaus accent","#1B4D9C"],["Aurora Glass main","#6D28D9"],["Aurora Glass accent","#EC4899"],["Pixel Arcade main","#FF3864"],["Pixel Arcade accent","#2DE2E6"],["Newsprint main","#1A1A1A"],["Newsprint accent","#B22222"],["Galaxy Far Away main","#FFE81F"],["Galaxy Far Away accent","#4FC3F7"],["88 MPH accent","#FF1744"],["Bel-Air 1990 main","#E91E63"],["Bel-Air 1990 accent","#00BFA5"],["Ocean Drive 1986 accent","#26C6DA"],["Madison Ave 1962 accent","#D4A017"],["Kansas City BBQ main","#E65100"],["Tokyo Street Race main","#FF2E88"],["Tokyo Street Race accent","#00E5FF"],["Mardi Gras main","#5B2C83"],["Mardi Gras accent","#F2C14E"],["Havana Nights accent","#FF6F91"],["Nashville Honky Tonk main","#2C4A75"],["Nashville Honky Tonk accent","#FF4FA3"],["Motor City Muscle accent","#FFFFFF"],["Friday Night Lights main","#7B1E2B"],["Friday Night Lights accent","#F2B705"],["Stars and Stripes main","#3C3B6E"],["Stars and Stripes accent","#B22234"],["True North main","#D52B1E"],["France main","#0055A4"],["France accent","#EF4135"],["Mexico main","#006847"],["Mexico accent","#CE1126"],["Italy main","#008C45"],["Italy accent","#CD212A"],["Spain main","#AA151B"],["Spain accent","#F1BF00"],["Sunshine State main","#00A3AD"],["Sunshine State accent","#FF8F00"],["California Dreams main","#E8590C"],["California Dreams accent","#7048E8"],["Home On The Range main","#8D2B1E"],["Native Nation main","#A0522D"],["Native Nation accent","#1F8A8A"],["Gold Rush accent","#D4AF37"],["Campground main","#2E5E3A"],["Island Breeze accent","#F4D03F"],["Nighttime Luau main","#0B3D4A"],["Beachfront main","#0277BD"],["Beachfront accent","#E9C46A"],["Argyle Sweater main","#2E5E4E"],["Paisley Tie main","#4A148C"],["Jazz Time main","#1A1A2E"],["Dance Club main","#7C4DFF"],["Dance Club accent","#FF4081"],["Breaking Away main","#212121"],["Breaking Away accent","#FDD835"],["Purple Rain accent","#B388FF"],["Winter Dusk main","#283593"],["Winter Dusk accent","#F48FB1"],["Fireplace main","#8D3B2F"],["Bakery main","#8D5524"],["Bakery accent","#F06292"],["Poolside main","#0097A7"],["Poolside accent","#FF5252"],["Spinning Metal accent","#FF6F00"],["Southeast Poultry main","#729B4C"],["Southeast Poultry accent","#A0672E"]],"pwa":true,"src":"file","app":{"kind":"device","url":"","table":"records"}};
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(m,ms){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display="none"},ms||2600)}
+var LS="tabdash."+CFG.formid+".";
+function lsGet(k,d){try{var v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
+
+/* ---------- settings (keys live only in memory) ---------- */
+var APPB=CFG.app||{},SRC_OPTS=CFG.pwa?["supabase","sheets","url","file"]:["transform","file"],SRCL={transform:"Transform (through the proxy)",supabase:"Supabase table",sheets:"Google Sheet (Apps Script)",url:"A web address that returns records",file:"Records files from the app"},SRCN={transform:"Transform",supabase:"Supabase",sheets:"Google Sheets",url:"the web address",file:"records files"};
+var SET=Object.assign({live:false,src:CFG.src||SRC_OPTS[0],sbUrl:APPB.kind==="supabase"?APPB.url||"":"",sbTable:APPB.table||"records",sbEmail:"",gsUrl:APPB.kind==="sheets"?APPB.url||"":"",rdUrl:"",proxy:CFG.proxyurl||"",token:"",formid:CFG.formid,ai:CFG.aiservice||"anthropic",model:CFG.aimodel||"",dateField:"",theme:"app",labels:true,alerts:true,sound:true,spans:{},types:{},targets:{},logo:"",hidden:{}},lsGet("settings",{}));
+if(SRC_OPTS.indexOf(SET.src)<0)SET.src=SRC_OPTS[0];
+var SECRET={tfkey:"",aikey:"",sbkey:"",sbpass:"",sbtok:"",sbexp:0,gskey:"",rdtok:""},FILEREC=[],FILEN=0;
+function saveSettings(){lsSet("settings",SET)}
+
+/* ---------- themes ---------- */
+var THEMES={
+ app:{n:"App colors",pri:CFG.pri,sec:CFG.sec,head:CFG.pri,bg:"#f3f5f8",panel:"#fff",ink:"#17202b"},
+ light:{n:"Light",pri:"#2563eb",sec:"#f59e0b",head:"#ffffff",headink:"#17202b",bg:"#f5f7fa",panel:"#fff",ink:"#17202b"},
+ dark:{n:"Dark",pri:"#60a5fa",sec:"#fbbf24",head:"#111827",bg:"#0b1020",panel:"#151c2f",ink:"#e5e9f0",ink2:"#9aa6b8",line:"#29324a",chip:"#1d2640"},
+ slate:{n:"Slate",pri:"#475569",sec:"#0ea5e9",head:"#334155",bg:"#eef1f5",panel:"#fff",ink:"#1e293b"},
+ ocean:{n:"Ocean",pri:"#0e7490",sec:"#f97316",head:"#155e75",bg:"#ecf7fa",panel:"#fff",ink:"#0f2b33"},
+ forest:{n:"Forest",pri:"#15803d",sec:"#ca8a04",head:"#14532d",bg:"#eff6f0",panel:"#fff",ink:"#14281b"},
+ sunset:{n:"Sunset",pri:"#c2410c",sec:"#7c3aed",head:"#9a3412",bg:"#fdf4ee",panel:"#fff",ink:"#2b1a12"},
+ graphite:{n:"Graphite",pri:"#a3a3a3",sec:"#22d3ee",head:"#171717",bg:"#262626",panel:"#2f2f2f",ink:"#f5f5f5",ink2:"#b5b5b5",line:"#444",chip:"#3a3a3a"},
+ plum:{n:"Plum",pri:"#7e22ce",sec:"#db2777",head:"#581c87",bg:"#f7f2fb",panel:"#fff",ink:"#2a1238"},
+ custom:{n:"Custom colors",pri:CFG.pri,sec:CFG.sec,head:CFG.pri,bg:"#f3f5f8",panel:"#fff",ink:"#17202b"},
+ contrast:{n:"High contrast",pri:"#000",sec:"#d00",head:"#000",bg:"#fff",panel:"#fff",ink:"#000",ink2:"#222",line:"#000",chip:"#eee"}
+};
+var DCOLS=[["cpri","Main color","P"],["csec","Second color","S"],["chead","Header color","P"],["cgood","Good color","R"],["cwatch","Watch color","R"],["cbad","Action color","R"]],DCOL_DEF={cgood:"#198038",cwatch:"#B28600",cbad:"#DA1E28"};
+function syncCustom(){var c=THEMES.custom;c.pri=SET.cpri||CFG.pri;c.sec=SET.csec||CFG.sec;c.head=SET.chead||c.pri}
+function applyTheme(){syncCustom();var t=THEMES[SET.theme]||THEMES.app,r=document.documentElement.style;["good","watch","bad"].forEach(function(k){if(SET["c"+k])r.setProperty("--"+k,SET["c"+k]);else r.removeProperty("--"+k)});
+ r.setProperty("--pri",t.pri);r.setProperty("--sec",t.sec);r.setProperty("--head",t.head);r.setProperty("--headink",t.headink||"#fff");
+ r.setProperty("--bg",t.bg);r.setProperty("--panel",t.panel);r.setProperty("--ink",t.ink);r.setProperty("--ink2",t.ink2||"#5b6675");r.setProperty("--line",t.line||"#dfe4ea");r.setProperty("--chip",t.chip||"#eef2f6");
+ var lg=$("logo");if(SET.logo){lg.src=SET.logo;lg.style.display="block"}else lg.style.display="none"}
+function palette(n){syncCustom();var t=THEMES[SET.theme]||THEMES.app,base=[t.pri,t.sec,"#198038","#8a3ffc","#da1e28","#0072c3","#b28600","#007d79","#ee538b","#6f6f6f","#fa4d56","#33b1ff"],o=[];for(var i=0;i<n;i++)o.push(base[i%base.length]);return o}
+
+/* ---------- sound ---------- */
+var AC=null;function tone(kind){if(!SET.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var f={click:660,on:880,off:440,alert:330,load:740}[kind]||600,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type=kind==="alert"?"square":"sine";g.gain.setValueAtTime(.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(kind==="alert"?.45:.14));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.5)}catch(e){}}
+
+/* ---------- fields ---------- */
+var F=CFG.fields,FB={};F.forEach(function(f){FB[f.p]=f});
+var TOP=F.filter(function(f){return!f.g});
+var YN=TOP.filter(function(f){return f.k==="yn"});
+var DIMS=TOP.filter(function(f){return f.k==="dim"||f.k==="flag"||(f.k==="yn"&&YN.length<=6)});
+var FLAGS=TOP.filter(function(f){return f.k==="flag"});
+var NUMS=TOP.filter(function(f){return f.k==="num"});
+var DATES=TOP.filter(function(f){return f.k==="date"});
+/* survey questions: ratings, NPS and agree scales (marked by the builder from their look) */
+var SV=TOP.filter(function(f){return f.sv&&f.ch&&f.ch.length>1});
+function svScore(f,v){if(v==null||v==="")return null;var s=String(v).split(",")[0].trim(),i=-1;for(var k=0;k<f.ch.length;k++)if(f.ch[k][0]===s||f.ch[k][1]===s){i=k;break}if(i<0)return null;
+ var nums=f.ch.every(function(c){return/^-?\d+(\.\d+)?$/.test(c[0])});return nums?Number(f.ch[i][0]):i+1}
+function svMax(f){var nums=f.ch.every(function(c){return/^-?\d+(\.\d+)?$/.test(c[0])});return nums?Number(f.ch[f.ch.length-1][0]):f.ch.length}
+function svColor(f,i){var n=f.ch.length;if(f.sv==="nps"){var v=Number(f.ch[i][0]);return v>=9?"#2B8650":v>=7?"#E3A21A":"#D7263D"}
+ if(f.sv==="likert"&&n%2===1&&i===(n-1)/2)return"#8A94A6";var R=["#C8323F","#D9573F","#E27D45","#E3A21A","#B8C94B","#7CB15F","#4E9C58","#2B8650"],k=n>1?Math.round(i*(R.length-1)/(n-1)):R.length-1;return R[k]}
+function svNps(f,rs){var p=0,d=0,t=0;rs.forEach(function(r){var v=svScore(f,r.d[f.p]);if(v==null)return;t++;if(v>=9)p++;else if(v<=6)d++});return t?{score:Math.round(100*(p-d)/t),pro:p,det:d,pas:t-p-d,n:t}:null}
+function svAvg(f,rs){var s=0,n=0;rs.forEach(function(r){var v=svScore(f,r.d[f.p]);if(v!=null){s+=v;n++}});return n?{avg:s/n,n:n}:null}
+var TEXTS=TOP.filter(function(f){return f.k==="text"});
+var MEDIA=TOP.filter(function(f){return f.k==="media"});
+var YES=/^(y|yes|true|si)$/i,NO=/^(n|no|false)$/i;
+function isYes(f,v){return v!=null&&v!==""&&(YES.test(String(v).trim())||YES.test(txt(f,v).trim()))}
+function isNo(f,v){return v!=null&&v!==""&&(NO.test(String(v).trim())||NO.test(txt(f,v).trim()))}
+function noKey(f){var c=(f.ch||[]).filter(function(x){return NO.test(x[0])||NO.test(x[1])})[0];return c?c[0]:"N"}
+var PASS=/^(pass|passed|ok|good|accept|accepted|approved|compliant|conforming|in spec|satisfactory|acceptable|complete|completed)$/i;
+var FAIL=/^(fail|failed|not ok|nok|bad|reject|rejected|non ?compliant|non ?conforming|nonconforming|out of spec|deficient|unsatisfactory|unacceptable|nc|hold|on hold)$/i;
+function txt(f,v){if(v==null)return"";if(f&&f.ch){for(var i=0;i<f.ch.length;i++)if(String(f.ch[i][0])===String(v))return f.ch[i][1]}return String(v)}
+/* conditional formatting: the same bands as the app, first match wins */
+function cfB(f,v){var cf=f&&f.cf;if(!cf||!cf.r)return null;var s=v==null?"":String(v),bl=s.trim()==="",t0=new Date(),td=Math.round(new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()).getTime()/864e5);function n(x){var q=String(x==null?"":x).replace(/,/g,"").trim();return q!==""&&isFinite(+q)?+q:NaN}function dy(x){var q=String(x||"").trim(),m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(q),d;if(m)d=new Date(+m[1],+m[2]-1,+m[3]);else if((m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(q))){var y=+m[3];if(y<100)y+=2000;d=new Date(y,+m[1]-1,+m[2])}else{d=new Date(q);if(isNaN(d))return NaN;d=new Date(d.getFullYear(),d.getMonth(),d.getDate())}return isNaN(d)?NaN:Math.round(d.getTime()/864e5)}
+for(var i=0;i<cf.r.length;i++){var r=cf.r[i],a=r.a==null?"":String(r.a),b=r.b==null?"":String(r.b),hit=false;if(r.op==="blank")hit=bl;else if(bl)hit=false;else if(r.op==="notblank")hit=true;else if(cf.k==="num"){var x=n(s);if(!isNaN(x))hit=r.op==="range"?(a===""||x>=n(a))&&(b===""||x<=n(b))&&(a!==""||b!==""):r.op==="eq"?a!==""&&x===n(a):r.op==="ne"?a!==""&&x!==n(a):false}else if(cf.k==="date"){var dd=dy(s);if(!isNaN(dd))hit=r.op==="before"?dd<td:r.op==="after"?dd>td:r.op==="today"?dd===td:r.op==="within"?Math.abs(dd-td)<=n(a):false}else hit=r.op==="eq"?s===a:r.op==="ne"?s!==a:a===""?false:r.op==="contains"?s.indexOf(a)>=0:r.op==="notcontains"?s.indexOf(a)<0:r.op==="begins"?s.indexOf(a)===0:r.op==="ends"?s.slice(-a.length)===a:false;if(hit)return r}return null}
+function cfTd(f,v,shown){var r=cfB(f,v);if(!r)return null;var c=/^#[0-9a-f]{6}$/i.test(r.c||"")?r.c:"#6B7280";return'<td><span class="pill" title="'+esc(r.n||"")+'" style="background:'+c+'22;color:'+c+';border:1px solid '+c+';font-weight:700">'+shown+"</span></td>"}
+function isFail(f,v){return v!=null&&v!==""&&(FAIL.test(String(v).trim())||FAIL.test(txt(f,v).trim()))}
+function isPass(f,v){return v!=null&&v!==""&&(PASS.test(String(v).trim())||PASS.test(txt(f,v).trim()))}
+function num(v){if(v==null||v==="")return null;var n=Number(String(v).replace(/[,$\s]/g,""));return isNaN(n)?null:n}
+function toDate(v){if(!v)return null;if(v instanceof Date)return isNaN(v)?null:v;var s=String(v).trim(),m=/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);if(m)return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s);if(m){var y=+m[3];if(y<100)y+=2000;return new Date(y,m[1]-1,+m[2])}var d=new Date(s);return isNaN(d)?null:d}
+function fmtD(d){return d?(d.getMonth()+1)+"/"+d.getDate()+"/"+String(d.getFullYear()).slice(2):""}
+function fmtN(n,dp){if(n==null||isNaN(n))return"-";var a=Math.abs(n);dp=dp==null?(a>=100?0:a>=10?1:2):dp;return n.toLocaleString(undefined,{maximumFractionDigits:dp,minimumFractionDigits:0})}
+
+/* ---------- records ---------- */
+var ALL=[],SOURCE="demo",LOADED_AT=null;
+function recDate(r){if(SET.dateField&&FB[SET.dateField]){var d=toDate(r.d[SET.dateField]);if(d)return d}return r.created}
+function rng(seed){var s=seed>>>0||1;return function(){s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+var NAMES=["A. Lopez","B. Chen","C. Patel","D. Okafor","E. Novak","F. Rossi"],PLACES=["Line 1","Line 2","Line 3","Dock","Warehouse"];
+function demoVal(f,R,i){
+ if(f.ch&&f.ch.length){if(f.k==="flag"){var ps=f.ch.filter(function(c){return isPass(f,c[0])}),fs=f.ch.filter(function(c){return isFail(f,c[0])}),os=f.ch.filter(function(c){return!isPass(f,c[0])&&!isFail(f,c[0])}),x=R();return(x<.86&&ps.length?ps[0]:x<.95&&fs.length?fs[0]:(os[0]||fs[0]||ps[0]))[0]}
+  if(f.sv){var sn=f.ch.length,sw=sn-1-Math.floor(Math.pow(R(),1.7)*sn*.8);return f.ch[Math.max(0,Math.min(sn-1,sw))][0]}
+  if(f.k==="yn"){var ys=f.ch.filter(function(c){return isYes(f,c[0])}),nn=f.ch.filter(function(c){return isNo(f,c[0])}),xx=R(),bias=.7+.28*((f.p.length*7)%10)/10;return(xx<bias&&ys.length?ys[0]:xx<.97&&nn.length?nn[0]:f.ch[f.ch.length-1])[0]}var w=Math.floor(Math.pow(R(),1.6)*f.ch.length);return f.ch[Math.min(w,f.ch.length-1)][0]}
+ if(f.k==="num"){var lo=/temp/i.test(f.p)?28:/pct|percent/i.test(f.p)?60:/qty|count|quantity/i.test(f.p)?1:0,hi=/temp/i.test(f.p)?44:/pct|percent/i.test(f.p)?100:/qty|count|quantity/i.test(f.p)?40:100;var v=lo+(hi-lo)*(R()*.7+R()*.3);return f.t==="integer"||/qty|count|quantity/i.test(f.p)?Math.round(v):Math.round(v*10)/10}
+ if(f.k==="date"){var d=new Date(Date.now()-Math.floor(R()*170)*864e5);return d.toISOString().slice(0,10)}
+ if(f.k==="text"){if(/name|inspector|by$|tech|operator|user|employee|driver|supervisor|auditor|initial/i.test(f.p))return NAMES[Math.floor(R()*NAMES.length)];if(/location|site|area|line|plant|room|zone|dept|department|shift/i.test(f.p))return PLACES[Math.floor(R()*PLACES.length)];return f.l+" "+(100+i)}
+ return""}
+function demoData(){if(Array.isArray(CFG.sample)&&CFG.sample.length)return CFG.sample.map(function(r,i){var c=new Date(r.created);if(isNaN(c))c=new Date(Date.now()-i*864e5);return{id:"IMP-"+(1000+i),created:c,user:String(r.user||""),status:"Submitted",d:r.d||{},raw:null}});var R=rng(20261130),out=[],n=140;for(var i=0;i<n;i++){var d={};F.forEach(function(f){if(!f.g)d[f.p]=demoVal(f,R,i)});
+  (CFG.groups||[]).forEach(function(g){var rows=[],k=Math.floor(R()*4);for(var j=0;j<k;j++){var row={};g.fields.forEach(function(f){row[f.p]=demoVal(f,R,j)});rows.push(row)}d[g.p]=rows});
+  var c=new Date(Date.now()-Math.floor(Math.pow(R(),1.3)*200)*864e5-Math.floor(R()*36e6));out.push({id:"DEMO-"+(1000+i),created:c,user:NAMES[Math.floor(R()*NAMES.length)],status:R()<.8?"Submitted":"Draft",d:d,raw:null})}
+ return out}
+function findForm(item){var hit=function(o){if(!o||typeof o!=="object"||Array.isArray(o))return false;for(var i=0;i<F.length&&i<40;i++)if(F[i].p in o)return true;return false};
+ var asObj=function(v){if(typeof v==="string"&&/^\s*\{/.test(v)){try{return JSON.parse(v)}catch(e){return null}}return v};
+ if(hit(item))return item;var ks=["formdata","formData","FormData","fielddata","fieldData","data","json"];
+ for(var i=0;i<ks.length;i++){var v=asObj(item[ks[i]]);if(hit(v))return v}
+ for(var k in item){var w=asObj(item[k]);if(hit(w))return w}
+ var fd=asObj(item.formdata||item.formData);return fd&&typeof fd==="object"?fd:{}}
+function findMeta(item,rx){var srcs=[item,item.wrapper,item.metadata,item.meta];for(var i=0;i<srcs.length;i++){var o=srcs[i];if(!o||typeof o!=="object")continue;for(var k in o)if(rx.test(k)&&o[k]!=null&&typeof o[k]!=="object")return o[k]}return null}
+function adapt(items){return items.map(function(it,i){var d=findForm(it);return{id:String(findMeta(it,/^(guid|instanceid|forminstanceid|id|recordid|formguid)$/i)||"R"+(i+1)),created:toDate(findMeta(it,/^(created|datecreated|createdate|createddate|datetimecreated|submitted|datesubmitted|lastmodified|modified)$/i))||null,user:String(findMeta(it,/^(user|username|createdby|owner|assignedto|person|displayname)$/i)||""),status:String(findMeta(it,/^(status|statusname|formstatus)$/i)||""),d:d,raw:it}})}
+async function proxyCall(body){var r=await fetch(SET.proxy,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),redirect:"follow"});var t=await r.text(),j;try{j=JSON.parse(t)}catch(e){throw new Error("The proxy did not answer with JSON (HTTP "+r.status+")")}if(j.error)throw new Error(j.errorText||"Transform reported an error");return j}
+async function loadLive(){var all=[],size=200;for(var page=1;page<=50;page++){var j=await proxyCall({cmd:"GetFormInstancesArrayForFormId",form:SET.formid,page:page,size:size,token:SET.token,apikey:SECRET.tfkey||undefined});var res=Array.isArray(j)?j:(j.result||j.items||j.data||[]);if(!Array.isArray(res))throw new Error("Unexpected answer from the proxy");all=all.concat(res);if(res.length<size)break}return adapt(all)}
+/* ---------- web app records (Supabase, Google Sheets, a web address, files) ---------- */
+function pwaRow(o){if(!o||typeof o!=="object")return null;var d=o.data;if(typeof d==="string"){try{d=JSON.parse(d)}catch(e){d={}}}if(!d||typeof d!=="object"||Array.isArray(d))d={};return{id:o.id!=null?String(o.id):"",created:o.created||o.sent||o.received||"",user:o.user!=null?o.user:o.user_name!=null?o.user_name:"",status:o.status||"",title:o.title||"",data:d}}
+function pwaAdapt(L){var rs=adapt(L.map(pwaRow).filter(Boolean));rs.forEach(function(r){r.d=r.raw.data||r.d});return rs}
+function needHttps(u,what){if(!/^https:\/\/[^\s\/]+/i.test(u||""))throw new Error("type the "+what+" (it starts with https://)")}
+function sbBase(){return String(SET.sbUrl||"").replace(/\/+$/,"")}
+function sbKeyProblem(k){if(!k)return"type the publishable key";if(/^sb_secret_/i.test(k))return"that is a secret key; use the publishable (anon) key";var m=/^[\w-]+\.([\w-]+)\.[\w-]+$/.exec(k);if(m){try{var j=JSON.parse(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")));if(j.role&&j.role!=="anon")return"that key has the "+j.role+" role; use the publishable (anon) key"}catch(e){}}return""}
+async function sbSignIn(){if(SECRET.sbtok&&Date.now()<SECRET.sbexp)return SECRET.sbtok;needHttps(SET.sbUrl,"Supabase address");var kp=sbKeyProblem(SECRET.sbkey);if(kp)throw new Error(kp);if(!SET.sbEmail||!SECRET.sbpass)throw new Error("type the reader's email and password");
+ var r=await fetch(sbBase()+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json",apikey:SECRET.sbkey},body:JSON.stringify({email:SET.sbEmail,password:SECRET.sbpass})}),j={};try{j=await r.json()}catch(e){}
+ if(!r.ok||!j.access_token)throw new Error("Supabase sign-in failed: "+(j.error_description||j.msg||j.message||"HTTP "+r.status));SECRET.sbtok=j.access_token;SECRET.sbexp=Date.now()+Math.max(60,(j.expires_in||3600)-60)*1000;return SECRET.sbtok}
+async function loadSupabase(max){var tok=await sbSignIn(),all=[],size=max||1000,t=encodeURIComponent(String(SET.sbTable||"records").toLowerCase().replace(/[^a-z0-9_]/g,"_"));
+ for(var p=0;p<100;p++){var r=await fetch(sbBase()+"/rest/v1/"+t+"?select=*&order=created.desc&limit="+size+"&offset="+(p*size),{headers:{apikey:SECRET.sbkey,Authorization:"Bearer "+tok,Accept:"application/json"}}),j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error("Supabase answered HTTP "+r.status+(j&&j.message?": "+j.message:""));if(!Array.isArray(j))throw new Error("unexpected answer from Supabase");all=all.concat(j);if(max||j.length<size)break}return pwaAdapt(all)}
+async function loadSheets(){needHttps(SET.gsUrl,"Apps Script address");if(!SECRET.gskey)throw new Error("type the read key");var r=await fetch(SET.gsUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"read",key:SECRET.gskey}),redirect:"follow"}),t=await r.text(),j;
+ try{j=JSON.parse(t)}catch(e){throw new Error("the script did not answer with records. Put the newer sheet script on the sheet (Settings > Get the sheet script) and deploy a new version")}if(j.error)throw new Error(j.errorText||"the script refused");if(!Array.isArray(j.records))throw new Error("the script sent no list of records");return pwaAdapt(j.records)}
+async function loadUrl(){needHttps(SET.rdUrl,"web address");var h={Accept:"application/json"};if(SECRET.rdtok)h.Authorization="Bearer "+SECRET.rdtok;var r=await fetch(SET.rdUrl,{headers:h}),j;try{j=await r.json()}catch(e){throw new Error("the address did not answer with JSON (HTTP "+r.status+")")}
+ if(!r.ok)throw new Error("the address answered HTTP "+r.status);var L=Array.isArray(j)?j:(j.records||j.result||j.items||j.data||null);if(!Array.isArray(L))throw new Error("the answer has no list of records");return pwaAdapt(L)}
+function csvParse(t){var rows=[],row=[],f="",q=false,i,c;for(i=0;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);f="";if(row.length>1||row[0]!=="")rows.push(row);row=[]}else f+=c}if(f!==""||row.length){row.push(f);rows.push(row)}return rows}
+function csvRecs(t){var R=csvParse(t);if(R.length<2)throw new Error("the spreadsheet file has no records");var hd=R[0].map(function(h){return h.trim()}),fx={id:1,status:1,state:1,created:1,sent:1,user:1,title:1};
+ return R.slice(1).map(function(r){var o={data:{}};hd.forEach(function(h,i){var v=r[i]==null?"":r[i];if(/^'[=+\-@]/.test(v))v=v.slice(1);if(fx[h])o[h]=v;else if(h)o.data[h]=v});return o})}
+function parseRecText(t,name){t=String(t).replace(/^\uFEFF/,"");if(/^\s*[\[{]/.test(t)){var j;try{j=JSON.parse(t)}catch(e){throw new Error(name+" is not a records file")}var L=Array.isArray(j)?j:(j.records||j.result||j.data||null);if(!Array.isArray(L))throw new Error(name+" has no list of records");return L}return csvRecs(t)}
+function readRecFile(f){return new Promise(function(ok,no){var rd=new FileReader();rd.onload=function(){try{ok(parseRecText(rd.result,f.name))}catch(e){no(e)}};rd.onerror=function(){no(new Error("could not read "+f.name))};rd.readAsText(f)})}
+function addRecs(L){var have={},n=0;FILEREC.forEach(function(r){if(r&&r.id)have[r.id]=1});L.forEach(function(r){if(!r||typeof r!=="object")return;var k=r.id;if(k&&have[k])return;if(k)have[k]=1;FILEREC.push(r);n++});return n}
+async function addFiles(files){var n=0,bad=[];for(var i=0;i<files.length;i++){try{n+=addRecs(await readRecFile(files[i]));FILEN++}catch(e){bad.push(e.message)}}
+ if(bad.length)toast(bad.join(". ")+".",6000);if(n||!bad.length)toast(n+" record"+(n===1?"":"s")+" added"+(FILEREC.length>n?", "+FILEREC.length+" in all":"")+". Repeats are skipped.",4000);SET.src="file";await load();return n}
+function pickFiles(){var f=$("fRec");f.value="";f.onchange=function(){if(f.files&&f.files.length)addFiles(Array.prototype.slice.call(f.files))};f.click()}
+function realOn(){return SET.src==="file"?FILEREC.length>0:SET.src==="transform"?SET.live&&!!SET.proxy:SET.live}
+async function loadReal(){return SET.src==="transform"?loadLive():SET.src==="supabase"?loadSupabase():SET.src==="sheets"?loadSheets():SET.src==="url"?loadUrl():pwaAdapt(FILEREC)}
+async function load(){
+ if(realOn()){$("src").textContent="Loading records...";try{ALL=await loadReal();SOURCE="live";tone("load")}catch(e){ALL=demoData();SOURCE="demo";toast("Live data failed: "+e.message+". Showing sample data.",6000)}}
+ else{ALL=demoData();SOURCE="demo"}
+ ALL.forEach(function(r){if(!r.created)r.created=new Date()});LOADED_AT=new Date();buildFilters();render()}
+
+/* ---------- periods ---------- */
+var PERIODS=[["all","All time"],["tw","This week"],["lw","Last week"],["tm","This month"],["lm","Last month"],["tq","This quarter"],["lq","Last quarter"],["ty","This year"],["ly","Last year"],["30","Last 30 days"]];
+function range(code,back){var n=new Date(),d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),s,e;back=back||0;
+ function wk(o){var s=new Date(d0);s.setDate(s.getDate()-s.getDay()+7*o);var e=new Date(s);e.setDate(e.getDate()+7);return[s,e]}
+ function mo(o){return[new Date(n.getFullYear(),n.getMonth()+o,1),new Date(n.getFullYear(),n.getMonth()+o+1,1)]}
+ function qu(o){var q=Math.floor(n.getMonth()/3)+o;return[new Date(n.getFullYear(),q*3,1),new Date(n.getFullYear(),q*3+3,1)]}
+ function yr(o){return[new Date(n.getFullYear()+o,0,1),new Date(n.getFullYear()+o+1,0,1)]}
+ switch(code){case"tw":return wk(0-back);case"lw":return wk(-1-back);case"tm":return mo(0-back);case"lm":return mo(-1-back);case"tq":return qu(0-back);case"lq":return qu(-1-back);case"ty":return yr(0-back);case"ly":return yr(-1-back);
+ case"30":e=new Date(d0);e.setDate(e.getDate()+1-30*back);s=new Date(e);s.setDate(s.getDate()-30);return[s,e];default:return null}}
+var PER=lsGet("period","all");
+
+/* ---------- filters ---------- */
+var FILT={};
+function filterFields(){var out=DIMS.slice();YN.forEach(function(f){if(FILT[f.p]&&out.indexOf(f)<0)out.push(f)});TEXTS.forEach(function(f){var seen={},n=0;for(var i=0;i<ALL.length;i++){var v=ALL[i].d[f.p];if(v!=null&&v!==""&&!seen[v]){seen[v]=1;if(++n>25)return}}if(n>1)out.push(f)});
+ if(ALL.some(function(r){return r.user}))out.push({p:"$user",l:"Submitted by",k:"meta"});if(ALL.some(function(r){return r.status}))out.push({p:"$status",l:"Status",k:"meta"});return out}
+function val(r,p){return p==="$user"?r.user:p==="$status"?r.status:r.d[p]}
+function inPeriod(r,code,back){var g=range(code,back);if(!g)return true;var d=recDate(r);return d&&d>=g[0]&&d<g[1]}
+function passFilters(r,skip){for(var p in FILT){if(p===skip)continue;var s=FILT[p];if(s&&s.length&&s.indexOf(String(val(r,p)==null?"":val(r,p)))<0)return false}return true}
+function rows(back,skip){return ALL.filter(function(r){return inPeriod(r,PER,back||0)&&passFilters(r,skip)&&(!ALERT_ONLY||hasFail(r))})}
+var FF=[];
+function buildFilters(){FF=filterFields();var h="";FF.forEach(function(f){h+='<div class="fl"><label>'+esc(f.l)+'</label><div class="ms" data-p="'+esc(f.p)+'"><button type="button"></button><div class="dd"></div></div></div>'});$("flist").innerHTML=h||'<div class="empty">This form has no list fields to filter by.</div>';
+ Array.prototype.forEach.call(document.querySelectorAll(".ms"),function(ms){var p=ms.getAttribute("data-p");ms.querySelector("button").onclick=function(e){e.stopPropagation();var o=ms.classList.contains("open");closeMs();if(!o){fillMs(ms,p);ms.classList.add("open")}};ms.querySelector(".dd").onclick=function(e){e.stopPropagation()}});updFiltBtns()}
+function closeMs(){Array.prototype.forEach.call(document.querySelectorAll(".ms.open"),function(m){m.classList.remove("open")})}
+document.addEventListener("click",closeMs);
+function fillMs(ms,p){var f=FB[p]||FF.filter(function(x){return x.p===p})[0],cnt={},base=ALL.filter(function(r){return inPeriod(r,PER,0)&&passFilters(r,p)});base.forEach(function(r){var v=val(r,p);v=v==null?"":String(v);cnt[v]=(cnt[v]||0)+1});
+ var vals=f&&f.ch?f.ch.map(function(c){return String(c[0])}):[];Object.keys(cnt).forEach(function(v){if(vals.indexOf(v)<0)vals.push(v)});var sel=FILT[p]||[];
+ ms.querySelector(".dd").innerHTML=vals.map(function(v){return'<label><input type="checkbox" value="'+esc(v)+'"'+(sel.indexOf(v)>=0?" checked":"")+"> "+esc(v===""?"(blank)":txt(f,v))+'<span class="n">'+(cnt[v]||0)+"</span></label>"}).join("");
+ Array.prototype.forEach.call(ms.querySelectorAll("input"),function(cb){cb.onchange=function(){var s=FILT[p]||[];if(cb.checked)s.push(cb.value);else s=s.filter(function(x){return x!==cb.value});FILT[p]=s;if(!s.length)delete FILT[p];tone("click");updFiltBtns();render()}})}
+function updFiltBtns(){var n=0;Array.prototype.forEach.call(document.querySelectorAll(".ms"),function(ms){var p=ms.getAttribute("data-p"),s=FILT[p]||[],f=FB[p],b=ms.querySelector("button");n+=s.length?1:0;b.classList.toggle("act",!!s.length);b.textContent=s.length?s.map(function(v){return v===""?"(blank)":txt(f,v)}).join(", "):"All"});var c=$("fCount");c.textContent=n;c.style.display=n?"inline-block":"none"}
+function addFilter(p,v){v=String(v==null?"":v);var s=FILT[p]||[];if(s.indexOf(v)<0)s.push(v);FILT[p]=s;tone("on");if(!FF.some(function(f){return f.p===p}))buildFilters();else updFiltBtns();render();toast("Filter added: "+(FB[p]?FB[p].l:p)+" = "+(v||"(blank)"))}
+
+/* ---------- quality alerts ---------- */
+var ALERT_ONLY=false;
+function hasFail(r){for(var i=0;i<FLAGS.length;i++)if(isFail(FLAGS[i],r.d[FLAGS[i].p]))return true;
+ for(var g=0;g<(CFG.groups||[]).length;g++){var G=CFG.groups[g],rs=r.d[G.p];if(!Array.isArray(rs))continue;for(var j=0;j<rs.length;j++)for(var k=0;k<G.fields.length;k++)if(G.fields[k].k==="flag"&&isFail(G.fields[k],rs[j][G.fields[k].p]))return true}return false}
+
+/* ---------- KPIs ---------- */
+function kpiDefs(){var d=[{id:"count",l:CFG.survey?"Responses":"Records",info:CFG.survey?"How many survey responses fall in the period and filters. The change compares with the period before.":"How many records fall in the period and filters. The change compares with the period before."}];
+ var np=SV.filter(function(f){return f.sv==="nps"})[0],rt=SV.filter(function(f){return f.sv!=="nps"})[0];
+ if(np)d.push({id:"nps",l:"NPS score",f:np,tgt:30,dir:"up",info:"Net Promoter Score for "+np.l+": percent of 9 and 10 answers minus percent of 0 to 6 answers. It runs from -100 to 100."});
+ if(rt)d.push({id:"svavg",l:"Average "+rt.l,f:rt,info:"Average answer to "+rt.l+", on a scale of 1 to "+svMax(rt)+"."});
+ if(FLAGS.length)d.push({id:"allpass",l:"Records with no failed check",pct:true,tgt:95,dir:"up",info:"Share of records where no pass/fail field is marked as a failure."});
+ if(YN.length)d.push({id:"yn",l:"Checklist answers that are Yes",pct:true,tgt:95,dir:"up",info:"Share of Yes among all answered yes/no items ("+YN.length+" items) in the records shown."});
+ FLAGS.slice(0,6).forEach(function(f){d.push({id:"f:"+f.p,l:f.l+" passed",pct:true,tgt:95,dir:"up",f:f,info:"Share of answered records where "+f.l+" is a pass."})});
+ NUMS.slice(0,4).forEach(function(f){d.push({id:"n:"+f.p,l:"Average "+f.l,f:f,info:"Average of "+f.l+" over records that have a value. Set a target in Settings to flag it."})});return d}
+function kpiVal(k,rs){if(k.id==="count")return rs.length;
+ if(k.id==="nps"){var q=svNps(k.f,rs);return q?q.score:null}
+ if(k.id==="svavg"){var a=svAvg(k.f,rs);return a?a.avg:null}
+ if(k.id==="allpass"){var a=rs.filter(function(r){return FLAGS.some(function(f){var v=r.d[f.p];return v!=null&&v!==""})});return a.length?100*a.filter(function(r){return!hasFail(r)}).length/a.length:null}
+ if(k.id==="yn"){var y=0,t=0;rs.forEach(function(r){YN.forEach(function(f){var v=r.d[f.p];if(isYes(f,v)){y++;t++}else if(isNo(f,v))t++})});return t?100*y/t:null}
+ if(k.id.slice(0,2)==="f:"){var ans=rs.filter(function(r){var v=r.d[k.f.p];return v!=null&&v!==""});return ans.length?100*ans.filter(function(r){return!isFail(k.f,r.d[k.f.p])}).length/ans.length:null}
+ if(k.id.slice(0,2)==="n:"){var ns=rs.map(function(r){return num(r.d[k.f.p])}).filter(function(x){return x!=null});return ns.length?ns.reduce(function(a,b){return a+b},0)/ns.length:null}return null}
+function flagOf(k,v){var t=SET.targets[k.id],tg=t&&t.v!==""&&t.v!=null?Number(t.v):k.tgt,dir=(t&&t.dir)||k.dir||"up";if(tg==null||isNaN(tg)||v==null)return"";var band=Math.max(Math.abs(tg)*.05,k.pct?5:0.0001);
+ if(dir==="up")return v>=tg?"good":v>=tg-band?"watch":"action";return v<=tg?"good":v<=tg+band?"watch":"action"}
+var KPI_LAST=[];
+function renderKpis(rs,prev){var h="";KPI_LAST=[];kpiDefs().forEach(function(k){var v=kpiVal(k,rs),p=PER==="all"?null:kpiVal(k,prev),fl=flagOf(k,v),d="";
+  if(p!=null&&v!=null){var df=v-p;d=(df>=0?"&#9650; ":"&#9660; ")+fmtN(Math.abs(df),1)+(k.pct?" pts":"")+" vs previous"}
+  KPI_LAST.push({label:k.l,value:v==null?null:Math.round(v*10)/10,previous:p==null?null:Math.round(p*10)/10,flag:fl||"none"});
+  h+='<div class="kpi '+fl+'"><div class="kl">'+esc(k.l)+"</div>"+(fl?'<span class="kf">'+{good:"Good",watch:"Watch",action:"Action"}[fl]+"</span>":"")+'<div class="kv">'+(v==null?"-":fmtN(v,k.pct?1:null)+(k.pct?"%":""))+'</div><div class="kd">'+(d||"&nbsp;")+'</div><button class="ki" title="'+esc(k.info)+'" data-info="'+esc(k.info)+'">&#9432;</button></div>'});
+ $("kpis").innerHTML=h;Array.prototype.forEach.call(document.querySelectorAll(".ki"),function(b){b.onclick=function(){toast(b.getAttribute("data-info"),5000)}})}
+
+/* ---------- charts ---------- */
+var CT=[["column","Column"],["bar","Bar"],["line","Line"],["area","Area"],["pie","Pie"],["doughnut","Doughnut"]];
+function svgEl(w,h,inner){return'<svg viewBox="0 0 '+w+" "+h+'" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Arial" font-size="12">'+inner+"</svg>"}
+function drawChart(host,data,type,onClick){var L=data.labels,V=data.values,n=L.length,W=640,H=280,cols=palette(n),lab=SET.labels,s="",fmt=data.fmt||function(v){return fmtN(v)};
+ if(!n){host.innerHTML='<div class="empty">No data for this view.</div>';return}
+ var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink2")||"#5b6675";
+ if(type==="pie"||type==="doughnut"){var tot=V.reduce(function(a,b){return a+Math.max(b,0)},0)||1,a0=-Math.PI/2,cx=170,cy=H/2,R=115,ri=type==="doughnut"?62:0;
+  V.forEach(function(v,i){var a1=a0+2*Math.PI*Math.max(v,0)/tot,lg=a1-a0>Math.PI?1:0,p;if(a1-a0>=2*Math.PI-1e-6)a1-=1e-4;
+   var x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+   p=ri?"M"+x0+","+y0+"A"+R+","+R+" 0 "+lg+" 1 "+x1+","+y1+"L"+(cx+ri*Math.cos(a1))+","+(cy+ri*Math.sin(a1))+"A"+ri+","+ri+" 0 "+lg+" 0 "+(cx+ri*Math.cos(a0))+","+(cy+ri*Math.sin(a0))+"Z":"M"+cx+","+cy+"L"+x0+","+y0+"A"+R+","+R+" 0 "+lg+" 1 "+x1+","+y1+"Z";
+   s+='<path class="el" data-i="'+i+'" d="'+p+'" fill="'+cols[i]+'" stroke="#fff" stroke-width="1.5"><title>'+esc(L[i])+": "+fmt(v)+"</title></path>";
+   if(lab&&v/tot>.04){var am=(a0+a1)/2,rr=ri?(R+ri)/2:R*.65;s+='<text x="'+(cx+rr*Math.cos(am))+'" y="'+(cy+rr*Math.sin(am)+4)+'" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">'+esc(fmt(v))+"</text>"}a0=a1});
+  L.slice(0,12).forEach(function(l,i){var y=24+i*20;s+='<rect class="el" data-i="'+i+'" x="330" y="'+(y-10)+'" width="12" height="12" rx="3" fill="'+cols[i]+'"/><text x="348" y="'+y+'" fill="'+ink+'">'+esc(String(l).slice(0,34))+" ("+Math.round(100*Math.max(V[i],0)/tot)+"%)</text>"});
+  host.innerHTML=svgEl(W,H,s)}
+ else if(type==="bar"){var bh=Math.max(14,Math.min(28,(H-20)/n-6)),HH=Math.max(H,n*(bh+6)+20),mx=Math.max.apply(null,V.concat([0]))||1,lx=150,ww=W-lx-60;
+  V.forEach(function(v,i){var y=10+i*(bh+6),w=Math.max(0,ww*v/mx);s+='<text x="'+(lx-6)+'" y="'+(y+bh/2+4)+'" text-anchor="end" fill="'+ink+'">'+esc(String(L[i]).slice(0,22))+'</text><rect class="el" data-i="'+i+'" x="'+lx+'" y="'+y+'" width="'+w+'" height="'+bh+'" rx="4" fill="'+cols[i]+'"><title>'+esc(L[i])+": "+fmt(v)+"</title></rect>";if(lab)s+='<text x="'+(lx+w+5)+'" y="'+(y+bh/2+4)+'" fill="'+ink+'" font-weight="600">'+esc(fmt(v))+"</text>"});host.innerHTML=svgEl(W,HH,s)}
+ else{var mn=Math.min.apply(null,V.concat([0])),mx2=Math.max.apply(null,V.concat([0]));if(mx2===mn)mx2=mn+1;var px=46,py=14,pw=W-px-12,ph=H-py-48,y=function(v){return py+ph-(v-mn)/(mx2-mn)*ph},step=pw/n;
+  for(var g=0;g<=4;g++){var gv=mn+(mx2-mn)*g/4,gy=y(gv);s+='<line x1="'+px+'" x2="'+(W-12)+'" y1="'+gy+'" y2="'+gy+'" stroke="'+ink+'" stroke-opacity=".18"/><text x="'+(px-6)+'" y="'+(gy+4)+'" text-anchor="end" fill="'+ink+'" font-size="11">'+esc(fmtN(gv))+"</text>"}
+  var every=Math.ceil(n/14);L.forEach(function(l,i){if(i%every===0)s+='<text x="'+(px+step*i+step/2)+'" y="'+(H-28)+'" text-anchor="end" transform="rotate(-35 '+(px+step*i+step/2)+" "+(H-28)+')" fill="'+ink+'" font-size="11">'+esc(String(l).slice(0,16))+"</text>"});
+  if(type==="column"){V.forEach(function(v,i){var bw=Math.max(2,step*.7),x=px+step*i+(step-bw)/2,y0=y(Math.max(0,mn)),y1=y(v);s+='<rect class="el" data-i="'+i+'" x="'+x+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.abs(y0-y1)+'" rx="3" fill="'+cols[i]+'"><title>'+esc(L[i])+": "+fmt(v)+"</title></rect>";if(lab&&n<=24)s+='<text x="'+(x+bw/2)+'" y="'+(y1-4)+'" text-anchor="middle" fill="'+ink+'" font-size="11" font-weight="600">'+esc(fmt(v))+"</text>"})}
+  else{var pts=V.map(function(v,i){return[px+step*i+step/2,y(v)]}),c0=palette(1)[0];if(type==="area")s+='<path d="M'+pts[0][0]+","+y(Math.max(0,mn))+"L"+pts.map(function(p){return p.join(",")}).join("L")+"L"+pts[n-1][0]+","+y(Math.max(0,mn))+'Z" fill="'+c0+'" fill-opacity=".22"/>';
+   s+='<polyline points="'+pts.map(function(p){return p.join(",")}).join(" ")+'" fill="none" stroke="'+c0+'" stroke-width="2.5"/>';pts.forEach(function(p,i){s+='<circle class="el" data-i="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="4.5" fill="'+cols[i]+'"><title>'+esc(L[i])+": "+fmt(V[i])+"</title></circle>";if(lab&&n<=24)s+='<text x="'+p[0]+'" y="'+(p[1]-8)+'" text-anchor="middle" fill="'+ink+'" font-size="11" font-weight="600">'+esc(fmt(V[i]))+"</text>"})}
+  host.innerHTML=svgEl(W,H,s)}
+ if(onClick)Array.prototype.forEach.call(host.querySelectorAll(".el"),function(e){e.addEventListener("click",function(){onClick(+e.getAttribute("data-i"))})});else Array.prototype.forEach.call(host.querySelectorAll(".el"),function(e){e.style.cursor="default"})}
+
+/* ---------- panes ---------- */
+function timeBuckets(rs){if(!rs.length)return{labels:[],values:[]};var ds=rs.map(recDate).filter(Boolean),mn=Math.min.apply(null,ds),mx=Math.max.apply(null,ds),days=(mx-mn)/864e5,unit=days<=31?"d":days<=200?"w":"m",key=function(d){if(unit==="d")return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate();if(unit==="w"){var s=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay());return s.getTime()}return d.getFullYear()*100+d.getMonth()},lbl=function(k){if(unit==="d")return(Math.floor(k/100)%100)+"/"+(k%100);if(unit==="w"){var s=new Date(k);return"Wk "+(s.getMonth()+1)+"/"+s.getDate()}return["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][k%100]+" "+String(Math.floor(k/100)).slice(2)},c={};
+ rs.forEach(function(r){var d=recDate(r);if(!d)return;var k=key(d);c[k]=(c[k]||0)+1});var ks=Object.keys(c).map(Number).sort(function(a,b){return a-b});return{labels:ks.map(lbl),values:ks.map(function(k){return c[k]}),unit:unit}}
+function countBy(f,rs){var c={},order=f.ch?f.ch.map(function(x){return String(x[0])}):[];rs.forEach(function(r){var v=val(r,f.p);if(v==null||v==="")return;v=String(v);c[v]=(c[v]||0)+1});var ks=order.filter(function(k){return c[k]}).concat(Object.keys(c).filter(function(k){return order.indexOf(k)<0}).sort(function(a,b){return c[b]-c[a]}));if(!f.ch)ks=ks.slice(0,20);return{labels:ks.map(function(k){return txt(f,k)}),values:ks.map(function(k){return c[k]}),keys:ks}}
+function ynRates(rs){var out=YN.map(function(f){var y=0,t=0;rs.forEach(function(r){var v=r.d[f.p];if(isYes(f,v)){y++;t++}else if(isNo(f,v))t++});return[f,t?Math.round(1000*y/t)/10:null]}).filter(function(x){return x[1]!=null}).sort(function(a,b){return a[1]-b[1]}).slice(0,15);
+ return{labels:out.map(function(x){return x[0].l.length>40?x[0].l.slice(0,38)+"...":x[0].l}),values:out.map(function(x){return x[1]}),keys:out.map(function(x){return x[0].p}),fmt:function(v){return fmtN(v,1)+"%"}}}
+function avgBy(nf,df,rs){var s={},c={};rs.forEach(function(r){var v=num(r.d[nf.p]),k=val(r,df.p);if(v==null||k==null||k==="")return;k=String(k);s[k]=(s[k]||0)+v;c[k]=(c[k]||0)+1});var ks=Object.keys(c);return{labels:ks.map(function(k){return txt(df,k)}),values:ks.map(function(k){return Math.round(s[k]/c[k]*10)/10}),keys:ks}}
+function paneDefs(){var p=[{id:"time",t:CFG.survey?"Responses over time":"Records over time",def:"column",span:2}];
+ if(SV.length){var sp={id:"survey",t:"Survey results",span:3,kind:"survey"};if(CFG.survey)p.unshift(sp);else p.push(sp)}var firstDim=DIMS[0]||FF.filter(function(f){return f.k==="text"||f.k==="meta"})[0];
+ if(YN.length>1)p.push({id:"yn",t:"Yes rate by checklist item, lowest first",def:"bar",span:YN.length>6?2:1});
+ FLAGS.slice(0,8).forEach(function(f){p.push({id:"c:"+f.p,t:f.l,def:"doughnut",span:1,f:f})});
+ DIMS.filter(function(f){return f.k==="dim"||f.k==="yn"}).slice(0,8).forEach(function(f){p.push({id:"c:"+f.p,t:f.l,def:f.ch&&f.ch.length>6?"bar":"column",span:1,f:f})});
+ FF.filter(function(f){return f.k==="text"||f.k==="meta"}).slice(0,3).forEach(function(f){p.push({id:"c:"+f.p,t:f.l,def:"bar",span:1,f:f})});
+ NUMS.slice(0,3).forEach(function(f){if(firstDim)p.push({id:"a:"+f.p,t:"Average "+f.l+" by "+firstDim.l,def:"column",span:1,f:f,by:firstDim})});
+ p.push({id:"pivot",t:"Pivot",span:3,kind:"pivot"});p.push({id:"list",t:"Records",span:3,kind:"list"});return p}
+var PANES=[];
+function paneHead(p){var sp=SET.spans[p.id]||p.span,ty=SET.types[p.id]||p.def,h='<div class="ph"><h3>'+esc(p.t)+"</h3>";
+ if(!p.kind)h+='<select class="pb" data-act="type" title="Chart type">'+CT.map(function(c){return'<option value="'+c[0]+'"'+(c[0]===ty?" selected":"")+">"+c[1]+"</option>"}).join("")+"</select>";
+ h+='<select class="pb" data-act="span" title="Width">'+[[1,"1/3 width"],[2,"2/3 width"],[3,"Full width"]].map(function(c){return'<option value="'+c[0]+'"'+(c[0]===sp?" selected":"")+">"+c[1]+"</option>"}).join("")+"</select>";
+ if(p.kind==="list")h+='<select class="pb" data-act="export" title="Export"><option value="">Export...</option><option value="xlsx">Excel (XLSX)</option><option value="csv">CSV</option><option value="json">JSON</option><option value="print">Print</option></select><button class="pb" data-act="cols" title="Pick which columns the list shows, and their order">Choose Column(s)</button>';
+ h+='<button class="pb" data-act="quick" title="AI quick take">AI quick take</button><button class="pb" data-act="deep" title="AI deep dive">Deep dive</button><button class="pb" data-act="png" title="Save this panel as a picture">PNG</button></div>';return h}
+function render(){var rs=rows(0),prev=rows(1);renderKpis(rs,prev);
+ var na=ALL.filter(function(r){return inPeriod(r,PER,0)&&hasFail(r)}).length,al=$("alert");
+ if(SET.alerts&&FLAGS.length&&na){al.style.display="block";al.innerHTML=ALERT_ONLY?"Showing only the "+na+" record"+(na>1?"s":"")+" with a failed check. Click to show all records.":"&#9888; "+na+" record"+(na>1?"s have":" has")+" a failed check in this period. Click to show only those."}else{al.style.display="none";ALERT_ONLY=false}
+ var dm=$("demo");dm.style.display=SOURCE==="demo"?"block":"none";if(SOURCE==="demo"&&Array.isArray(CFG.sample)&&CFG.sample.length){dm.textContent="Sample data: "+CFG.sample.length+" past answers brought in when this form was imported. Turn on live data in Settings for the records in your account."}else if(SOURCE==="demo"){if(SET.src==="file"){dm.innerHTML="Sample data, made up from the form's fields so you can see the layout. "+(CFG.pwa&&APPB.kind==="device"?"This app keeps its records on each phone or tablet. Ask each person to tap <b>Download my records</b> on the app's home screen and send you the file, then load the files here. ":"Load records files downloaded from the app to see your real records. ")+'<button class="tb" id="bLoadF" style="height:28px;margin-left:4px">Load records files...</button>';$("bLoadF").onclick=function(e){e.stopPropagation();pickFiles()}}else dm.textContent="Sample data, made up from the form's fields so you can see the layout. Open Settings and connect to "+SRCN[SET.src]+" to see your real records."}
+ $("ttl").textContent=CFG.formname;$("src").textContent=(SOURCE==="live"?(SET.src==="file"?"From "+FILEN+" records file"+(FILEN===1?"":"s"):"Live from "+SRCN[SET.src]):"Sample data")+" | "+rs.length+" of "+ALL.length+" records"+(LOADED_AT?" | loaded "+LOADED_AT.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"");
+ PANES=paneDefs().filter(function(p){return!SET.hidden[p.id]});var g=$("grid");g.innerHTML="";
+ PANES.forEach(function(p){var el=document.createElement("section");el.className="pane s"+(SET.spans[p.id]||p.span);el.setAttribute("data-id",p.id);el.innerHTML=paneHead(p)+'<div class="body'+(p.kind?"":" chart")+'"></div><div class="ai"></div>';g.appendChild(el);p.el=el;bindPane(p);drawPane(p,rs)})}
+function drawPane(p,rs){var b=p.el.querySelector(".body"),ty=SET.types[p.id]||p.def;
+ if(p.id==="time"){p.data=timeBuckets(rs);drawChart(b,p.data,ty,null)}
+ else if(p.id==="yn"){p.data=ynRates(rs);var ky=p.data.keys;drawChart(b,p.data,ty,function(i){addFilter(ky[i],noKey(FB[ky[i]]))})}
+ else if(p.id.slice(0,2)==="c:"){p.data=countBy(p.f,rs.length?rows(0,p.f.p):rs);var ks=p.data.keys;drawChart(b,p.data,ty,function(i){addFilter(p.f.p,ks[i])})}
+ else if(p.id.slice(0,2)==="a:"){p.data=avgBy(p.f,p.by,rs);var ka=p.data.keys;drawChart(b,p.data,ty,function(i){addFilter(p.by.p,ka[i])})}
+ else if(p.kind==="pivot")drawPivot(p,rs);else if(p.kind==="list")drawList(p,rs);else if(p.kind==="survey")drawSurvey(p,rs)}
+/* ---------- survey results: one row per question, with its average or NPS and how the answers split ---------- */
+function drawSurvey(p,rs){var b=p.el.querySelector(".body"),h="",lab=[],vals=[];
+ if(!SV.length){b.innerHTML='<div class="empty">This form has no rating, NPS or agree-scale questions.</div>';return}
+ SV.forEach(function(f){var cnt=f.ch.map(function(){return 0}),t=0;rs.forEach(function(r){var v=r.d[f.p];if(v==null||v==="")return;var s=String(v).split(",")[0].trim();for(var k=0;k<f.ch.length;k++)if(f.ch[k][0]===s||f.ch[k][1]===s){cnt[k]++;t++;break}});
+  var big="",sub="";
+  if(f.sv==="nps"){var q=svNps(f,rs);big=q?(q.score>0?"+":"")+q.score:"-";sub=q?"NPS | "+q.pro+" promoters, "+q.pas+" passives, "+q.det+" detractors":"NPS | no answers yet";lab.push(f.l+" (NPS)");vals.push(q?q.score:0)}
+  else{var a=svAvg(f,rs);big=a?fmtN(a.avg,1):"-";sub="Average of "+svMax(f);lab.push(f.l);vals.push(a?Math.round(a.avg*100)/100:0)}
+  h+='<div class="svq"><div class="svh"><div class="svl">'+esc(f.l)+'<small>'+t+" answer"+(t===1?"":"s")+'</small></div><div class="svb"><b>'+esc(big)+"</b><small>"+esc(sub)+'</small></div></div><div class="svbar">';
+  f.ch.forEach(function(c,k){if(!cnt[k])return;var pc=100*cnt[k]/t;h+='<span style="flex:'+cnt[k]+';background:'+svColor(f,k)+'" title="'+esc(c[1])+": "+cnt[k]+" ("+Math.round(pc)+'%)" data-sv="'+esc(f.p)+'" data-v="'+esc(c[0])+'">'+(pc>=8?Math.round(pc)+"%":"")+"</span>"});
+  if(!t)h+='<span style="flex:1;background:var(--chip)"></span>';
+  h+='</div><div class="svk">'+f.ch.map(function(c,k){return'<i style="background:'+svColor(f,k)+'"></i>'+esc(c[1])+" "+cnt[k]}).join(" &nbsp; ")+"</div></div>"});
+ b.innerHTML=h;p.data={labels:lab,values:vals};
+ Array.prototype.forEach.call(b.querySelectorAll("[data-sv]"),function(e){e.onclick=function(){addFilter(e.getAttribute("data-sv"),e.getAttribute("data-v"))}})}
+function bindPane(p){Array.prototype.forEach.call(p.el.querySelectorAll("[data-act]"),function(c){var a=c.getAttribute("data-act");
+ if(a==="type")c.onchange=function(){SET.types[p.id]=c.value;saveSettings();tone("click");drawPane(p,rows(0))};
+ else if(a==="span")c.onchange=function(){SET.spans[p.id]=+c.value;saveSettings();p.el.className="pane s"+c.value;tone("click")};
+ else if(a==="export")c.onchange=function(){var v=c.value;c.value="";if(v)exportList(v)};
+ else if(a==="cols")c.onclick=function(){chooseCols(p)};
+ else if(a==="quick"||a==="deep")c.onclick=function(){aiPane(p,a==="deep")};
+ else if(a==="png")c.onclick=function(){panePng(p)}})}
+
+/* ---------- pivot ---------- */
+var PV=lsGet("pivot",{r:"",c:"",v:"count",a:"count"});
+function drawPivot(p,rs){var b=p.el.querySelector(".body"),dims=FF,vals=[["count","Count of records"]].concat(NUMS.map(function(f){return[f.p,f.l]}));
+ if(!dims.length){b.innerHTML='<div class="empty">The pivot needs a list field.</div>';return}
+ if(!PV.r||!dims.some(function(f){return f.p===PV.r}))PV.r=dims[0].p;
+ var opt=function(list,cur,none){return(none?'<option value="">(none)</option>':"")+list.map(function(f){var k=f.p||f[0],l=f.l||f[1];return'<option value="'+esc(k)+'"'+(k===cur?" selected":"")+">"+esc(l)+"</option>"}).join("")};
+ var h='<div class="hc" style="margin-bottom:8px;color:var(--ink)">Rows <select class="pb" data-pv="r">'+opt(dims,PV.r)+'</select> Columns <select class="pb" data-pv="c">'+opt(dims.filter(function(f){return f.p!==PV.r}),PV.c,1)+'</select> Value <select class="pb" data-pv="v">'+opt(vals,PV.v)+'</select> <select class="pb" data-pv="a">'+[["count","Count"],["sum","Sum"],["avg","Average"],["min","Min"],["max","Max"]].map(function(x){return'<option value="'+x[0]+'"'+(x[0]===PV.a?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select></div>";
+ var rf=FB[PV.r]||dims.filter(function(f){return f.p===PV.r})[0],cf=PV.c?(FB[PV.c]||dims.filter(function(f){return f.p===PV.c})[0]):null,cell={},rk=[],ck=[];
+ rs.forEach(function(r){var a=String(val(r,PV.r)==null?"":val(r,PV.r)),c=cf?String(val(r,PV.c)==null?"":val(r,PV.c)):"Total",v=PV.v==="count"?1:num(r.d[PV.v]);if(rk.indexOf(a)<0)rk.push(a);if(ck.indexOf(c)<0)ck.push(c);if(v==null)return;var k=a+"\u0001"+c,o=cell[k]||(cell[k]={s:0,n:0,mn:Infinity,mx:-Infinity});o.s+=v;o.n++;o.mn=Math.min(o.mn,v);o.mx=Math.max(o.mx,v)});
+ var agg=function(o){if(!o)return null;var a=PV.v==="count"?"count":PV.a;return a==="count"?o.n:a==="sum"?o.s:a==="avg"?o.s/o.n:a==="min"?o.mn:o.mx};
+ var all=[];rk.forEach(function(a){ck.forEach(function(c){var v=agg(cell[a+"\u0001"+c]);if(v!=null)all.push(v)})});var mx=Math.max.apply(null,all.concat([0]))||1;
+ p.data={rows:rf?rf.l:PV.r,cols:cf?cf.l:"",table:{}};
+ h+='<div class="tw"><table class="t"><thead><tr><th><div class="rz">'+esc(rf?rf.l:"")+"</div></th>"+ck.map(function(c){return'<th class="num"><div class="rz">'+esc(cf?txt(cf,c)||"(blank)":"Total")+"</div></th>"}).join("")+"</tr></thead><tbody>";
+ rk.forEach(function(a){var lab=txt(rf,a)||"(blank)";p.data.table[lab]={};h+="<tr><td>"+esc(lab)+"</td>"+ck.map(function(c){var v=agg(cell[a+"\u0001"+c]);p.data.table[lab][cf?txt(cf,c)||"(blank)":"Total"]=v==null?null:Math.round(v*100)/100;return'<td class="num" style="background:'+(v==null?"transparent":"color-mix(in srgb, var(--pri) "+Math.round(8+50*v/mx)+"%, transparent)")+'">'+(v==null?"":fmtN(v))+"</td>"}).join("")+"</tr>"});
+ b.innerHTML=h+"</tbody></table></div>";
+ Array.prototype.forEach.call(b.querySelectorAll("[data-pv]"),function(s){s.onchange=function(){PV[s.getAttribute("data-pv")]=s.value;if(PV.c===PV.r)PV.c="";lsSet("pivot",PV);tone("click");drawPivot(p,rows(0))}})}
+
+/* ---------- list ---------- */
+var LST={q:"",sort:"$date",dir:-1,sel:{}};
+function defCols(){var c=[{p:"$date",l:"Date"}];TEXTS.concat(DIMS,NUMS).filter(function(f){return!f.g}).slice(0,7).forEach(function(f){c.push(f)});if(FLAGS.length)c.push({p:"$check",l:"Checks"});return c}
+function allCols(){var c=[{p:"$date",l:"Date",kd:"Record date"}].concat(CFG.anon?[]:[{p:"$user",l:"Submitted by",kd:"Who sent it"}]).concat([{p:"$status",l:"Status",kd:"Record status"}]);if(FLAGS.length)c.push({p:"$check",l:"Checks",kd:"OK or Failed"});F.forEach(function(f){if(f.g||f.k==="media")return;c.push({p:f.p,l:f.l,kd:f.pg||""})});return c}
+function listCols(){var ch=Array.isArray(SET.cols)?SET.cols:null;if(!ch||!ch.length)return defCols();var by={};allCols().forEach(function(c){by[c.p]=c});var out=[];ch.forEach(function(p){var c=by[p];if(c)out.push(FB[p]||c)});return out.length?out:defCols()}
+function colsChosen(){return Array.isArray(SET.cols)&&SET.cols.length>0}
+function cellVal(r,p){if(p==="$date")return recDate(r);if(p==="$check")return hasFail(r)?"Failed":"OK";return val(r,p)}
+function cellText(r,c){var v=cellVal(r,c.p);if(c.p==="$date")return fmtD(v);if(c.p==="$check"||c.p==="$user"||c.p==="$status")return v==null?"":String(v);var f=FB[c.p];return f&&f.k==="num"?num(v):txt(f,v)}
+function listRows(rs){var q=LST.q.toLowerCase(),cols=listCols(),out=rs;if(q)out=rs.filter(function(r){return(r.id+" "+r.user+" "+r.status+" "+F.map(function(f){return f.g?"":txt(f,r.d[f.p])}).join(" ")).toLowerCase().indexOf(q)>=0});
+ var sp=LST.sort,dr=LST.dir;return out.slice().sort(function(a,b){var x=cellVal(a,sp),y=cellVal(b,sp);if(x instanceof Date||y instanceof Date){x=x?+x:0;y=y?+y:0}else{var nx=num(x),ny=num(y);if(nx!=null&&ny!=null){x=nx;y=ny}else{x=String(x==null?"":txt(FB[sp],x)).toLowerCase();y=String(y==null?"":txt(FB[sp],y)).toLowerCase()}}return x<y?-dr:x>y?dr:0})}
+function drawList(p,rs){var b=p.el.querySelector(".body"),cols=listCols(),lr=listRows(rs);p.rows=lr;var nsel=lr.filter(function(r){return LST.sel[r.id]}).length;
+ var h='<div class="hc" style="margin-bottom:8px"><input type="text" placeholder="Search records" value="'+esc(LST.q)+'" data-l="q" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:8px;height:30px;padding:0 8px;background:var(--bg)"><span style="color:var(--ink2);font-size:12px">'+lr.length+" shown"+(nsel?", "+nsel+" ticked (export uses the ticked ones)":"")+'</span></div><div class="tw"><table class="t"><thead><tr><th style="width:28px"><input type="checkbox" data-l="all"'+(nsel&&nsel===lr.length?" checked":"")+"></th>"+cols.map(function(c){return'<th data-s="'+esc(c.p)+'"><div class="rz">'+esc(c.l)+(LST.sort===c.p?(LST.dir>0?" &#9650;":" &#9660;"):"")+"</div></th>"}).join("")+"</tr></thead><tbody>";
+ lr.slice(0,500).forEach(function(r){h+='<tr data-id="'+esc(r.id)+'"><td><input type="checkbox" data-l="row"'+(LST.sel[r.id]?" checked":"")+"></td>"+cols.map(function(c){var v=cellVal(r,c.p);if(c.p==="$date")return"<td>"+fmtD(v)+"</td>";if(c.p==="$check")return'<td><span class="pill '+(v==="OK"?"ok":"no")+'">'+v+"</span></td>";if(c.p==="$user"||c.p==="$status")return"<td>"+esc(v==null?"":v)+"</td>";var f=FB[c.p];if(f&&f.cf){var cft=cfTd(f,v,esc(f.k==="num"?fmtN(num(v)):txt(f,v)));if(cft)return cft}if(f&&f.k==="flag"&&v!=null&&v!=="")return'<td><span class="pill '+(isFail(f,v)?"no":isPass(f,v)?"ok":"")+'">'+esc(txt(f,v))+"</span></td>";return'<td class="'+(f&&f.k==="num"?"num":"")+'">'+esc(f&&f.k==="num"?fmtN(num(v)):txt(f,v))+"</td>"}).join("")+"</tr>"});
+ if(lr.length>500)h+='<tr><td colspan="'+(cols.length+1)+'" style="color:var(--ink2)">Showing the first 500. Filter or search to narrow it.</td></tr>';
+ b.innerHTML=h+"</tbody></table></div>";
+ var q=b.querySelector('[data-l="q"]');q.oninput=function(){LST.q=q.value;clearTimeout(drawList.t);drawList.t=setTimeout(function(){drawList(p,rows(0));var nq=p.el.querySelector('[data-l="q"]');nq.focus();nq.setSelectionRange(nq.value.length,nq.value.length)},250)};
+ b.querySelector('[data-l="all"]').onclick=function(e){e.stopPropagation();var on=this.checked;lr.forEach(function(r){if(on)LST.sel[r.id]=1;else delete LST.sel[r.id]});drawList(p,rows(0))};
+ Array.prototype.forEach.call(b.querySelectorAll("th[data-s]"),function(th){th.onclick=function(){var s=th.getAttribute("data-s");if(LST.sort===s)LST.dir=-LST.dir;else{LST.sort=s;LST.dir=1}tone("click");drawList(p,rows(0))}});
+ Array.prototype.forEach.call(b.querySelectorAll("tbody tr[data-id]"),function(tr){tr.onclick=function(e){var id=tr.getAttribute("data-id");if(e.target.getAttribute("data-l")==="row"){if(e.target.checked)LST.sel[id]=1;else delete LST.sel[id];drawList(p,rows(0));return}openRecord(ALL.filter(function(r){return r.id===id})[0])}})}
+function exportRows(){var lp=PANES.filter(function(p){return p.kind==="list"})[0],lr=lp&&lp.rows?lp.rows:listRows(rows(0)),t=lr.filter(function(r){return LST.sel[r.id]});return t.length?t:lr}
+function flatRow(r){if(colsChosen()){var o2={Record:r.id},used={Record:1};listCols().forEach(function(c){var k=c.l||c.p,n=2;while(used[k])k=(c.l||c.p)+" ("+(n++)+")";used[k]=1;o2[k]=cellText(r,c)});return o2}var o={Record:r.id,Date:fmtD(recDate(r)),SubmittedBy:r.user,Status:r.status};F.forEach(function(f){if(f.g||f.k==="media")return;o[f.l]=f.k==="num"?num(r.d[f.p]):txt(f,r.d[f.p])});return o}
+function saveBlob(name,blob){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+function loadScript(src){return new Promise(function(ok,no){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+src))};document.head.appendChild(s)})}
+function printList(){var lr=exportRows(),cols=listCols(),h="<h2>"+esc(CFG.formname)+"</h2><div>"+lr.length+" record"+(lr.length===1?"":"s")+", printed "+esc(new Date().toLocaleString())+"</div><table><thead><tr>"+cols.map(function(c){return"<th>"+esc(c.l)+"</th>"}).join("")+"</tr></thead><tbody>"+lr.map(function(r){return"<tr>"+cols.map(function(c){var v=cellText(r,c);return"<td>"+esc(typeof v==="number"?fmtN(v):v)+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table>";var pa=$("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}pa.innerHTML=h;tone("on");try{window.print()}catch(e){toast("Printing isn't available here.")}}
+function chooseCols(p){var all=allCols(),by={},cur=listCols().map(function(c){return c.p});all.forEach(function(c){by[c.p]=c});var order=cur.slice();all.forEach(function(c){if(order.indexOf(c.p)<0)order.push(c.p)});var on={};cur.forEach(function(k){on[k]=1});
+ var m=modal("Choose Column(s)",'<div style="color:var(--ink2);margin-bottom:8px">Tick the columns the record list shows. Drag a row, or use the arrows, to change the order. Exports and Print follow the columns shown. Your choice is kept on this device.</div><div class="hc" style="margin-bottom:8px;gap:6px"><button class="tb" data-c="all">Show all</button><button class="tb" data-c="none">Clear all</button><button class="tb" data-c="reset">Reset</button><span data-c="n" style="color:var(--ink2);font-size:12px;margin-left:auto"></span></div><ul class="ccl"></ul>',[["Cancel",null],["Apply",function(){var pick=order.filter(function(k){return on[k]});if(!pick.length){toast("Tick at least one column.");return false}SET.cols=pick;saveSettings();tone("on");drawPane(p,rows(0))},"pri","ccApply"]]),ul=m.el.querySelector(".ccl"),dragK=null;
+ function draw(){ul.innerHTML=order.map(function(k,i){var c=by[k];return'<li draggable="true" data-k="'+esc(k)+'"><span class="hd" title="Drag to move">&#8942;&#8942;</span><label><input type="checkbox"'+(on[k]?" checked":"")+'> <span>'+esc(c.l)+'</span>'+(c.kd?' <span class="kd">'+esc(c.kd)+"</span>":"")+'</label><button class="mv" data-m="-1" title="Move up"'+(i?"":" disabled")+'>&#9650;</button><button class="mv" data-m="1" title="Move down"'+(i<order.length-1?"":" disabled")+'>&#9660;</button></li>'}).join("");m.el.querySelector('[data-c="n"]').textContent=order.filter(function(k){return on[k]}).length+" of "+order.length+" shown";
+  Array.prototype.forEach.call(ul.querySelectorAll("li"),function(li){var k=li.getAttribute("data-k");li.querySelector("input").onchange=function(){if(this.checked)on[k]=1;else delete on[k];tone("click");draw()};
+   Array.prototype.forEach.call(li.querySelectorAll(".mv"),function(b){b.onclick=function(){var i=order.indexOf(k),j=i+Number(b.getAttribute("data-m"));if(j<0||j>=order.length)return;order.splice(i,1);order.splice(j,0,k);tone("click");draw()}});
+   li.ondragstart=function(e){dragK=k;li.classList.add("drag");try{e.dataTransfer.setData("text/plain",k);e.dataTransfer.effectAllowed="move"}catch(x){}};li.ondragend=function(){dragK=null;li.classList.remove("drag")};
+   li.ondragover=function(e){e.preventDefault();li.classList.add("over")};li.ondragleave=function(){li.classList.remove("over")};li.ondrop=function(e){e.preventDefault();li.classList.remove("over");var from=dragK;if(!from||from===k)return;order.splice(order.indexOf(from),1);order.splice(order.indexOf(k),0,from);tone("click");draw()}})}
+ m.el.querySelector('[data-c="all"]').onclick=function(){order.forEach(function(k){on[k]=1});draw()};m.el.querySelector('[data-c="none"]').onclick=function(){on={};draw()};m.el.querySelector('[data-c="reset"]').onclick=function(){delete SET.cols;saveSettings();order=defCols().map(function(c){return c.p});all.forEach(function(c){if(order.indexOf(c.p)<0)order.push(c.p)});on={};defCols().forEach(function(c){on[c.p]=1});tone("click");draw();drawPane(p,rows(0))};draw();return m}
+async function exportList(kind){if(kind==="print"){printList();return}var rs=exportRows().map(flatRow),base=CFG.formid+"_records";
+ if(kind==="json")saveBlob(base+".json",new Blob([JSON.stringify(rs,null,1)],{type:"application/json"}));
+ else if(kind==="csv"){var ks=rs.length?Object.keys(rs[0]):[],q=function(v){v=v==null?"":String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};saveBlob(base+".csv",new Blob([[ks.map(q).join(",")].concat(rs.map(function(r){return ks.map(function(k){return q(r[k])}).join(",")})).join("\r\n")],{type:"text/csv"}))}
+ else{try{if(!window.XLSX)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rs),"Records");XLSX.writeFile(wb,base+".xlsx")}catch(e){toast("Excel export needs the internet to load its helper. Use CSV instead.",5000);return}}
+ tone("on");toast("Exported "+rs.length+" record"+(rs.length===1?"":"s")+".")}
+
+/* ---------- record popover ---------- */
+function isImg(v){return typeof v==="string"&&(/^data:image\//.test(v)||/^https?:\/\/\S+\.(png|jpe?g|gif|webp)(\?|$)/i.test(v))}
+function imgsOf(v){if(Array.isArray(v))return v.filter(isImg);if(isImg(v))return[v];if(v&&typeof v==="object"){var o=[];for(var k in v)if(isImg(v[k]))o.push(v[k]);return o}return[]}
+function openRecord(r){if(!r)return;var h='<div class="rec">',cur=null,dl="";
+ h+="<dl><dt>Record</dt><dd>"+esc(r.id)+"</dd><dt>Date</dt><dd>"+esc(recDate(r)?recDate(r).toLocaleString():"")+"</dd>"+(r.user?"<dt>Submitted by</dt><dd>"+esc(r.user)+"</dd>":"")+(r.status?"<dt>Status</dt><dd>"+esc(r.status)+"</dd>":"")+"</dl>";
+ var flush=function(){if(dl)h+=(cur?"<h4>"+esc(cur)+"</h4>":"")+"<dl>"+dl+"</dl>";dl=""};
+ F.filter(function(f){return!f.g}).forEach(function(f){if((f.pg||"")!==cur){flush();cur=f.pg||""}var v=r.d[f.p];if(f.k==="media"){var im=imgsOf(v);dl+="<dt>"+esc(f.l)+"</dt><dd>"+(im.length?im.map(function(s){return'<img src="'+esc(s)+'" alt="">'}).join(""):'<span style="color:var(--ink2)">'+(v?"(not a picture this page can show)":"none")+"</span>")+"</dd>";return}
+  var t=f.k==="flag"&&v!=null&&v!==""?'<span class="pill '+(isFail(f,v)?"no":isPass(f,v)?"ok":"")+'">'+esc(txt(f,v))+"</span>":esc(typeof v==="object"&&v?JSON.stringify(v):txt(f,v));dl+="<dt>"+esc(f.l)+"</dt><dd>"+(t||'<span style="color:var(--ink2)">-</span>')+"</dd>"});flush();
+ (CFG.groups||[]).forEach(function(g){var rs=r.d[g.p];if(!Array.isArray(rs)||!rs.length)return;h+="<h4>"+esc(g.l)+" ("+rs.length+")</h4><div class=\"tw\"><table class=\"t\"><thead><tr>"+g.fields.map(function(f){return"<th>"+esc(f.l)+"</th>"}).join("")+"</tr></thead><tbody>"+rs.map(function(row){return"<tr>"+g.fields.map(function(f){var v=row[f.p];if(f.k==="media"){var im=imgsOf(v);return"<td>"+im.map(function(s){return'<img src="'+esc(s)+'" alt="" style="max-width:90px">'}).join("")+"</td>"}return"<td>"+esc(txt(f,v))+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table></div>"});
+ modal("Record "+r.id,h+"</div>",[["Close",null,"pri"]]);tone("click")}
+
+/* ---------- modal ---------- */
+function modal(title,html,btns){var m=document.createElement("div");m.className="modal";m.innerHTML='<div class="box" role="dialog" aria-modal="true"><div class="mh"><h3></h3><button class="tb" data-x>&#10005;</button></div><div class="mb"></div><div class="mf"></div></div>';m.querySelector("h3").textContent=title;m.querySelector(".mb").innerHTML=html;var api={el:m,close:function(){m.remove()}},mf=m.querySelector(".mf");
+ (btns||[]).forEach(function(b){var x=document.createElement("button");x.className="tb"+(b[2]?" "+b[2]:"");x.textContent=b[0];if(b[3])x.id=b[3];x.onclick=function(){var r=b[1]?b[1](api):undefined;if(r!==false)api.close()};mf.appendChild(x)});
+ m.querySelector("[data-x]").onclick=api.close;m.addEventListener("mousedown",function(e){if(e.target===m)api.close()});document.body.appendChild(m);return api}
+
+/* ---------- AI ---------- */
+var AI_DEF={anthropic:"claude-sonnet-5-5",gemini:"gemini-3.6-flash",openai:""};
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n/).map(function(l){return/^\s*[-*] /.test(l)?"<li>"+l.replace(/^\s*[-*] /,"")+"</li>":l?"<p style=\"margin:4px 0\">"+l+"</p>":""}).join("").replace(/(<li>[\s\S]*?<\/li>)(?!<li>)/g,"<ul>$1</ul>").replace(/<\/ul><ul>/g,"")}
+async function aiCall(prompt){var s=SET.ai,key=SECRET.aikey,model=SET.model||AI_DEF[s],r,j;
+ if(s==="gemini"){r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});j=await r.json();if(j.error)throw new Error(j.error.message);return((j.candidates||[])[0]||{}).content.parts.map(function(p){return p.text||""}).join("")}
+ if(s==="openai"){if(!model)throw new Error("Type the OpenAI model name in Settings");r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model:model,messages:[{role:"user",content:prompt}]})});j=await r.json();if(j.error)throw new Error(j.error.message);return j.choices[0].message.content}
+ r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:model||AI_DEF.anthropic,max_tokens:1400,messages:[{role:"user",content:prompt}]})});j=await r.json();if(j.error)throw new Error(j.error.message||"AI error");return(j.content||[]).map(function(c){return c.text||""}).join("")}
+function paneFacts(p){var rs=rows(0),o={pane:p.t,period:(PERIODS.filter(function(x){return x[0]===PER})[0]||[0,"All time"])[1],records:rs.length,filters:{}};for(var k in FILT)o.filters[FB[k]?FB[k].l:k]=FILT[k];
+ if(p.kind==="list"){o.sample=(p.rows||[]).slice(0,40).map(flatRow);o.kpis=KPI_LAST}else if(p.kind==="pivot"){o.pivot=p.data}else if(p.data){o.data=p.data.labels.map(function(l,i){return[l,p.data.values[i]]})}o.kpis=KPI_LAST;return o}
+function demoTake(p,deep){var f=paneFacts(p),lines=[];if(f.data&&f.data.length){var s=f.data.slice().sort(function(a,b){return b[1]-a[1]}),tot=f.data.reduce(function(a,b){return a+b[1]},0);lines.push("- **"+s[0][0]+"** leads with "+fmtN(s[0][1])+(p.id.slice(0,2)==="c:"?" ("+Math.round(100*s[0][1]/(tot||1))+"% of answers)":"")+".");if(s.length>1)lines.push("- **"+s[s.length-1][0]+"** is lowest at "+fmtN(s[s.length-1][1])+".")}
+ KPI_LAST.filter(function(k){return k.flag==="action"||k.flag==="watch"}).slice(0,3).forEach(function(k){lines.push("- "+k.label+" is at "+k.value+(k.label.indexOf("passed")>=0||k.label.indexOf("no failed")>=0?"%":"")+", flagged "+(k.flag==="action"?"Action":"Watch")+".")});
+ if(!lines.length)lines.push("- "+f.records+" records in "+f.period+".");if(deep)lines.push("","Next step: look at the records behind the lowest figures, then compare with the previous period.");return lines.join("\n")}
+async function aiPane(p,deep){var box=p.el.querySelector(".ai");box.classList.add("on");tone("click");
+ if(!SECRET.aikey){box.innerHTML='<div class="demo">Sample AI result (demo, no key set)</div>'+md(demoTake(p,deep))+'<div style="font-size:12px;color:var(--ink2);margin-top:6px">Type an AI key in Settings for a real answer. The key stays in this page only and is never saved.</div>';return}
+ box.innerHTML="<em>Thinking...</em>";var facts=JSON.stringify(paneFacts(p));
+ var prompt=(deep?"You are a quality and operations analyst. Give a deep dive on this dashboard panel from the "+CFG.formname+" form: what stands out, likely causes, risks, and 3 to 5 specific next steps. Use short paragraphs and bullet lists, under 300 words.":"You are a quality and operations analyst. Give a quick take on this dashboard panel from the "+CFG.formname+" form in 3 short bullets, under 80 words.")+" Only use the data given. Data: "+facts;
+ try{box.innerHTML=md(await aiCall(prompt))}catch(e){box.innerHTML='<span style="color:var(--bad)">The AI call failed: '+esc(e.message)+"</span>"}}
+
+/* ---------- PNG ---------- */
+async function panePng(p){var name=CFG.formid+"_"+p.t.replace(/[^A-Za-z0-9]+/g,"_")+".png",svg=p.el.querySelector(".chart svg");
+ try{if(svg&&!p.kind){var cs=getComputedStyle(p.el),x=new XMLSerializer().serializeToString(svg),vb=svg.viewBox.baseVal,sc=2,cv=document.createElement("canvas");cv.width=vb.width*sc;cv.height=(vb.height+40)*sc;var c=cv.getContext("2d");c.fillStyle=cs.backgroundColor||"#fff";c.fillRect(0,0,cv.width,cv.height);c.fillStyle=cs.color||"#000";c.font=(15*sc)+"px system-ui,Arial";c.fillText(p.t,12*sc,24*sc);
+   var img=new Image();await new Promise(function(ok,no){img.onload=ok;img.onerror=no;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(x.replace(/fill="var\(--[^)]+\)"/g,'fill="#5b6675"'))});c.drawImage(img,0,40*sc,vb.width*sc,vb.height*sc);cv.toBlob(function(b){saveBlob(name,b)});}
+  else{if(!window.html2canvas)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");var cv2=await html2canvas(p.el,{backgroundColor:null,scale:2});cv2.toBlob(function(b){saveBlob(name,b)})}tone("on")}catch(e){toast("Could not make the picture here: "+e.message,5000)}}
+
+/* ---------- compact color picker (same as the builder's) ---------- */
+var META={colorsP:CFG.cp||[],colorsS:CFG.cs||[],result:[["Green #198038","#198038"],["Red #DA1E28","#DA1E28"],["Amber #E8A000","#E8A000"],["Dark gold #B28600","#B28600"],["Muted grey #8D99A6","#8D99A6"],["Blue #2251CC","#2251CC"],["Teal #00897B","#00897B"]]};
+function H(s){return esc(s)}
+/* ---------- Compact color picker: swatch button that opens a drop-down with a wheel, HEX/RGB/CMYK, named colors and presets ---------- */
+var CSS_NAMES = ("aliceblue:F0F8FF,antiquewhite:FAEBD7,aqua:00FFFF,aquamarine:7FFFD4,azure:F0FFFF,beige:F5F5DC,bisque:FFE4C4,black:000000,blanchedalmond:FFEBCD,blue:0000FF,blueviolet:8A2BE2,brown:A52A2A,burlywood:DEB887,cadetblue:5F9EA0,chartreuse:7FFF00,chocolate:D2691E,coral:FF7F50,cornflowerblue:6495ED,cornsilk:FFF8DC,crimson:DC143C,cyan:00FFFF,darkblue:00008B,darkcyan:008B8B,darkgoldenrod:B8860B,darkgray:A9A9A9,darkgreen:006400,darkkhaki:BDB76B,darkmagenta:8B008B,darkolivegreen:556B2F,darkorange:FF8C00,darkorchid:9932CC,darkred:8B0000,darksalmon:E9967A,darkseagreen:8FBC8F,darkslateblue:483D8B,darkslategray:2F4F4F,darkturquoise:00CED1,darkviolet:9400D3,deeppink:FF1493,deepskyblue:00BFFF,dimgray:696969,dodgerblue:1E90FF,firebrick:B22222,floralwhite:FFFAF0,forestgreen:228B22,fuchsia:FF00FF,gainsboro:DCDCDC,ghostwhite:F8F8FF,gold:FFD700,goldenrod:DAA520,gray:808080,green:008000,greenyellow:ADFF2F,honeydew:F0FFF0,hotpink:FF69B4,indianred:CD5C5C,indigo:4B0082,ivory:FFFFF0,khaki:F0E68C,lavender:E6E6FA,lavenderblush:FFF0F5,lawngreen:7CFC00,lemonchiffon:FFFACD,lightblue:ADD8E6,lightcoral:F08080,lightcyan:E0FFFF,lightgoldenrodyellow:FAFAD2,lightgray:D3D3D3,lightgreen:90EE90,lightpink:FFB6C1,lightsalmon:FFA07A,lightseagreen:20B2AA,lightskyblue:87CEFA,lightslategray:778899,lightsteelblue:B0C4DE,lightyellow:FFFFE0,lime:00FF00,limegreen:32CD32,linen:FAF0E6,magenta:FF00FF,maroon:800000,mediumaquamarine:66CDAA,mediumblue:0000CD,mediumorchid:BA55D3,mediumpurple:9370DB,mediumseagreen:3CB371,mediumslateblue:7B68EE,mediumspringgreen:00FA9A,mediumturquoise:48D1CC,mediumvioletred:C71585,midnightblue:191970,mintcream:F5FFFA,mistyrose:FFE4E1,moccasin:FFE4B5,navajowhite:FFDEAD,navy:000080,oldlace:FDF5E6,olive:808000,olivedrab:6B8E23,orange:FFA500,orangered:FF4500,orchid:DA70D6,palegoldenrod:EEE8AA,palegreen:98FB98,paleturquoise:AFEEEE,palevioletred:DB7093,papayawhip:FFEFD5,peachpuff:FFDAB9,peru:CD853F,pink:FFC0CB,plum:DDA0DD,powderblue:B0E0E6,purple:800080,rebeccapurple:663399,red:FF0000,rosybrown:BC8F8F,royalblue:4169E1,saddlebrown:8B4513,salmon:FA8072,sandybrown:F4A460,seagreen:2E8B57,seashell:FFF5EE,sienna:A0522D,silver:C0C0C0,skyblue:87CEEB,slateblue:6A5ACD,slategray:708090,snow:FFFAFA,springgreen:00FF7F,steelblue:4682B4,tan:D2B48C,teal:008080,thistle:D8BFD8,tomato:FF6347,turquoise:40E0D0,violet:EE82EE,wheat:F5DEB3,white:FFFFFF,whitesmoke:F5F5F5,yellow:FFFF00,yellowgreen:9ACD32")
+  .split(",").map(function (s) { var p = s.split(":"); return [p[0], "#" + p[1]]; });
+var CP = { el: null, target: null, presets: null, cur: null, orig: null, live: null, quiet: false, timer: 0 };
+/* Live preview: for a color that belongs to the form (Properties, Style and Looks), each color you move to in the picker is put on the
+   form and drawn in the preview straight away. Apply, Enter or a click on a swatch keeps it as one undo step; Cancel, Esc or a click
+   elsewhere puts the form back exactly as it was (undo history and the changed mark included). Other pickers work as before. */
+var CP_LIVE_ATTRS = ["p", "xci", "tc", "th", "xk"];
+function cpLiveSetup(t) {
+  CP.key = null; CP.live = null;
+  if (!t || !S.form || (t.closest && t.closest(".modal"))) return;
+  for (var i = 0; i < CP_LIVE_ATTRS.length; i++) {
+    var a = CP_LIVE_ATTRS[i], v = t.getAttribute("data-" + a);
+    if (v === null) continue;
+    var root = t.closest(".pane") || document.body, sel = "[data-" + a + '="' + String(v).replace(/["\\]/g, "\\$&") + '"]';
+    CP.key = { root: root, rootId: root.id || "", sel: sel, idx: [].indexOf.call(root.querySelectorAll(sel), t) }; return;
+  }
+}
+function cpFind() {
+  var k = CP.key; if (!k) return CP.target;
+  if (CP.target && CP.target.isConnected) return CP.target;
+  var root = k.root && k.root.isConnected ? k.root : (k.rootId && document.getElementById(k.rootId)) || document.body, all = root.querySelectorAll(k.sel);
+  return all[k.idx >= 0 && k.idx < all.length ? k.idx : 0] || null;
+}
+function cpLiveQ(hex) {
+  if (!CP.key || !CP.el) return;
+  clearTimeout(CP.timer);
+  CP.timer = setTimeout(function () { if (!CP.el) return; hex = cpNorm(hex); if (!hex) return; if (hex === CP.orig) cpLiveUndo(true); else cpLiveShow(hex); }, 60);
+}
+function cpFire(t, v) { t.value = v; t.dispatchEvent(new Event("focusin", { bubbles: true })); t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true })); }
+function cpLiveShow(hex) {
+  var t = cpFind(); if (!t) return;
+  if (!CP.live) CP.live = { snap: snapshot(), hl: S.hist.length, fut: S.fut.slice(), sel: S.sel.slice(), dirty: !!S.dirty };
+  CP.quiet = true;
+  try { cpFire(t, hex); if (typeof renderPreview === "function") renderPreview(); } finally { CP.quiet = false; pendingSnap = false; }
+  CP.target = cpFind();
+}
+function cpLiveUndo(redraw) {
+  clearTimeout(CP.timer);
+  var L = CP.live; if (!L) return; CP.live = null;
+  restore(L.snap); S.hist.length = Math.min(S.hist.length, L.hl); S.fut = L.fut; S.sel = L.sel.filter(function (i) { return i < S.form.cmds.length; }); pendingSnap = false;
+  S.dirty = L.dirty; if (!L.dirty && typeof REC !== "undefined") clearTimeout(REC.timer);
+  if (typeof saveBtn === "function") saveBtn(); saveDraft();
+  if (redraw) { refresh(true); renderPreview(); CP.target = cpFind(); }
+}
+function cpNorm(v) {
+  v = String(v || "").trim(); if (!v) return null;
+  var m = /^#?([0-9a-f]{6})$/i.exec(v); if (m) return "#" + m[1].toUpperCase();
+  m = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v); if (m) return ("#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
+  m = /\(#([0-9a-f]{6})\)\s*$/i.exec(v); if (m) return "#" + m[1].toUpperCase();
+  var lv = v.toLowerCase().replace(/\s*\(#[0-9a-f]{6}\)\s*$/i, "").trim(), all = cpAllNames();
+  for (var i = 0; i < all.length; i++) if (all[i][0].toLowerCase() === lv || all[i][0].toLowerCase().replace(/\s+/g, "") === lv.replace(/\s+/g, "")) return all[i][1].toUpperCase();
+  m = /\(#([0-9a-f]{6})\)/i.exec(v); if (m) return "#" + m[1].toUpperCase();
+  return null;
+}
+function cpAllNames() {
+  if (cpAllNames.v) return cpAllNames.v;
+  var seen = {}, out = [];
+  (META.colorsP || []).concat(META.colorsS || []).concat(CSS_NAMES).forEach(function (c) { var k = c[0].toLowerCase() + "|" + c[1].toUpperCase(); if (!seen[k]) { seen[k] = 1; out.push([c[0], c[1].toUpperCase()]); } });
+  return (cpAllNames.v = out);
+}
+function cpNameOf(hex) { hex = String(hex || "").toUpperCase(); var a = cpAllNames(); for (var i = 0; i < a.length; i++) if (a[i][1] === hex) return a[i][0]; return ""; }
+function cpRgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function cpHex(r, g, b) { return "#" + [r, g, b].map(function (x) { x = Math.max(0, Math.min(255, Math.round(x))); return (x < 16 ? "0" : "") + x.toString(16); }).join("").toUpperCase(); }
+function cpCmyk(rgb) { var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255, k = 1 - Math.max(r, g, b); if (k >= 1) return [0, 0, 0, 100]; return [(1 - r - k) / (1 - k), (1 - g - k) / (1 - k), (1 - b - k) / (1 - k), k].map(function (x) { return Math.round(x * 100); }); }
+function cpFromCmyk(c, m, y, k) { c /= 100; m /= 100; y /= 100; k /= 100; return [255 * (1 - c) * (1 - k), 255 * (1 - m) * (1 - k), 255 * (1 - y) * (1 - k)]; }
+function cpHsv(rgb) { var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+function cpFromHsv(h, s, v) { var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0, i = Math.floor(h / 60) % 6; if (i === 0) { r = c; g = x; } else if (i === 1) { r = x; g = c; } else if (i === 2) { g = c; b = x; } else if (i === 3) { g = x; b = c; } else if (i === 4) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+
+/* The button. target is the input the picked color is written to (a text input, or a hidden one). */
+function cpButton(hex, presets, title, label) {
+  var h = cpNorm(hex), nm = label || (h ? cpNameOf(h) : "");
+  return '<button type="button" class="cpb" data-cpp="' + (presets || "P") + '" title="' + H(title || "Pick a color") + '"><span class="cps" style="background:' + H(h || "transparent") + '"></span><span class="cpv">' + H(h || "none") + "</span>" + (nm ? '<span class="cpn">' + H(nm) + "</span>" : "") + '<span class="cpc">&#9662;</span></button>';
+}
+/* Preset lists: P primary colors, S secondary colors, R result colors, U builder theme colors. */
+function cpPresetList(code) {
+  var P = META.colorsP || [], S2 = META.colorsS || [], UT = typeof UI_THEMES !== "undefined" ? UI_THEMES : [];
+  if (code === "S") return S2.concat(UT.map(function (t) { return [t[1] + " accent", t[3]]; })).concat(UT.map(function (t) { return [t[1] + " bar", t[2]]; }));
+  if (code === "R") return (META.result || []).filter(function (r) { return /^#/.test(r[1]); }).map(function (r) { return [r[0].replace(/\s*#\w+$/, ""), r[1]]; }).concat(P);
+  if (code === "U" && typeof UI_THEMES !== "undefined") return UI_THEMES.map(function (t) { return [t[1] + " bar", t[2]]; }).concat(UI_THEMES.map(function (t) { return [t[1] + " accent", t[3]]; })).concat(P);
+  return P.concat(UT.map(function (t) { return [t[1] + " bar", t[2]]; })).concat(UT.map(function (t) { return [t[1] + " accent", t[3]]; }));
+}
+/* Eyedropper: Chrome and Edge on a computer can pick a color from anywhere on the screen, other windows included.
+   Other browsers (Firefox, Safari, tablets) have no eyedropper, so the button is left out and a short note says where it works. */
+var CP_DROP_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3L15 6"/></svg>';
+function cpCanDrop() { return typeof window.EyeDropper === "function"; }
+function cpDrop() {
+  if (!cpCanDrop() || !CP.el) return;
+  var el = CP.el, ed;
+  try { ed = new window.EyeDropper(); } catch (e) { return; }
+  el.classList.add("cpdropping");
+  ed.open().then(function (r) {
+    if (CP.el !== el) return;
+    el.classList.remove("cpdropping");
+    var hex = cpNorm(r && r.sRGBHex); if (!hex) return;
+    cpSet(hex, "drop");
+    var ap = cpQ("apply"); if (ap) ap.focus();
+    if (typeof toast === "function") toast("Picked " + hex + (cpNameOf(hex) ? " (" + cpNameOf(hex) + ")" : "") + ". Apply keeps it.");
+  }, function () { if (CP.el === el) el.classList.remove("cpdropping"); });
+}
+function cpOpen(btn) {
+  cpClose();
+  var wrap = btn.closest(".cpw"), target = wrap && wrap.querySelector("input"); if (!target) return;
+  var presets = cpPresetList(btn.dataset.cpp), sv = btn.querySelector(".cpv");
+  CP.target = target; CP.btn = btn; CP.presets = presets || []; cpLiveSetup(target);
+  CP.orig = cpNorm(target.value) || cpNorm(sv && sv.textContent) || "#0B558E"; CP.cur = CP.orig;
+  var hsv = cpHsv(cpRgb(CP.cur)); CP.h = hsv[0]; CP.s = hsv[1]; CP.v = hsv[2];
+  var el = document.createElement("div"); el.className = "cpop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Color picker");
+  el.innerHTML =
+    '<div class="cprow"><canvas class="cpwheel" width="160" height="160" title="Click or drag to pick"></canvas><div class="cpcol">' +
+    '<label class="cpl">Brightness<input type="range" min="0" max="100" data-cf="v"></label>' +
+    '<div class="cpcmpw"><div class="cpcmp"><span data-cf="old" title="Current color"></span><span data-cf="new" title="New color"></span></div>' + (cpCanDrop() ? '<button type="button" class="ib cpdrop" data-cf="drop" title="Eyedropper: pick a color from anywhere on the screen" aria-label="Eyedropper: pick a color from anywhere on the screen">' + CP_DROP_SVG + '</button>' : "") + '</div>' +
+    '<label class="cpl">HEX<input type="text" data-cf="hex" maxlength="7" spellcheck="false"></label>' +
+    '<div class="cpg3"><label>R<input type="number" min="0" max="255" data-cf="r"></label><label>G<input type="number" min="0" max="255" data-cf="g"></label><label>B<input type="number" min="0" max="255" data-cf="b"></label></div>' +
+    '<div class="cpg4"><label>C<input type="number" min="0" max="100" data-cf="c"></label><label>M<input type="number" min="0" max="100" data-cf="m"></label><label>Y<input type="number" min="0" max="100" data-cf="y"></label><label>K<input type="number" min="0" max="100" data-cf="k"></label></div></div></div>' +
+    '<label class="cpl">Color name<input type="text" data-cf="name" list="cpNameList" placeholder="Type to search, e.g. navy or teal" spellcheck="false"></label>' +
+    '<datalist id="cpNameList">' + cpAllNames().map(function (c) { return '<option value="' + H(c[0]) + " (" + c[1] + ')"></option>'; }).join("") + "</datalist>" +
+    '<div class="cpl" style="margin-top:6px">Presets</div><div class="swatches cpsw">' + CP.presets.map(function (c) { return '<button type="button" data-c="' + c[1] + '" title="' + H(c[0] + " " + c[1]) + '" style="background:' + c[1] + '"></button>'; }).join("") + "</div>" +
+    (CP.key ? '<div class="cptip">Each color you move to shows on the form. Apply or Enter keeps it; Cancel or Esc puts the old one back.</div>' : "") +
+    '<div class="cpf">' + (cpCanDrop() ? "" : '<span class="cpnodrop" title="Chrome and Edge on a computer can pick a color from anywhere on the screen">Eyedropper: use Chrome or Edge on a computer</span>') + '<button type="button" class="tb" data-cf="cancel">Cancel</button><button type="button" class="tb pri" data-cf="apply">Apply</button></div>';
+  document.body.appendChild(el); CP.el = el;
+  var r = btn.getBoundingClientRect(), W = 330, top = r.bottom + 4, left = Math.min(r.left, (window.innerWidth || 1200) - W - 8);
+  el.style.left = Math.max(8, left) + "px"; el.style.top = top + "px";
+  var eh = el.offsetHeight || 0, vh = window.innerHeight || 900; if (eh && top + eh > vh - 8) el.style.top = Math.max(8, r.top - eh - 4) + "px";
+  cpBind(el); cpSync("init"); cpWheel();
+  var hx = el.querySelector('[data-cf="hex"]'); if (hx) { hx.focus(); hx.select(); }
+}
+function cpQ(k) { return CP.el.querySelector('[data-cf="' + k + '"]'); }
+function cpSet(hex, from) { hex = cpNorm(hex); if (!hex) return; CP.cur = hex; if (from !== "wheel" && from !== "v") { var hsv = cpHsv(cpRgb(hex)); if (hsv[1] > 0 || from !== "rgb") CP.h = hsv[1] > 0 ? hsv[0] : CP.h; CP.s = hsv[1]; CP.v = hsv[2]; } cpSync(from); if (from !== "wheel") cpWheel(); else cpMark(); if (from !== "preset") cpLiveQ(CP.cur); }
+function cpSync(from) {
+  var rgb = cpRgb(CP.cur), cm = cpCmyk(rgb);
+  if (from !== "hex") cpQ("hex").value = CP.cur;
+  if (from !== "rgb") { cpQ("r").value = rgb[0]; cpQ("g").value = rgb[1]; cpQ("b").value = rgb[2]; }
+  if (from !== "cmyk") { cpQ("c").value = cm[0]; cpQ("m").value = cm[1]; cpQ("y").value = cm[2]; cpQ("k").value = cm[3]; }
+  if (from !== "v") cpQ("v").value = Math.round(CP.v * 100);
+  if (from !== "name") cpQ("name").value = cpNameOf(CP.cur) ? cpNameOf(CP.cur) + " (" + CP.cur + ")" : "";
+  cpQ("old").style.background = CP.orig; cpQ("new").style.background = CP.cur;
+  Array.prototype.forEach.call(CP.el.querySelectorAll(".cpsw button"), function (b) { b.classList.toggle("on", b.dataset.c.toUpperCase() === CP.cur); });
+}
+function cpWheel() {
+  var cv = CP.el && CP.el.querySelector(".cpwheel"), ctx = null;
+  try { ctx = cv && cv.getContext && cv.getContext("2d"); } catch (e) { ctx = null; }
+  if (!ctx) return;
+  var w = cv.width, R = w / 2, img = ctx.createImageData(w, w), d = img.data;
+  for (var y = 0; y < w; y++) for (var x = 0; x < w; x++) {
+    var dx = x - R + .5, dy = y - R + .5, dist = Math.sqrt(dx * dx + dy * dy), i = (y * w + x) * 4;
+    if (dist > R) { d[i + 3] = 0; continue; }
+    var h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, c = cpFromHsv(h, Math.min(1, dist / R), CP.v);
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = dist > R - 1 ? 128 : 255;
+  }
+  ctx.putImageData(img, 0, 0); CP.wimg = img; cpMark();
+}
+function cpMark() {
+  var cv = CP.el && CP.el.querySelector(".cpwheel"), ctx = null; try { ctx = cv && cv.getContext && cv.getContext("2d"); } catch (e) { } if (!ctx || !CP.wimg) return;
+  ctx.putImageData(CP.wimg, 0, 0); var R = cv.width / 2, a = CP.h * Math.PI / 180, x = R + Math.cos(a) * CP.s * R, y = R + Math.sin(a) * CP.s * R;
+  ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = CP.v > .5 ? "#000" : "#fff"; ctx.stroke();
+}
+function cpBind(el) {
+  var cv = el.querySelector(".cpwheel"), drag = false;
+  function pick(e) { var r = cv.getBoundingClientRect(), R = (r.width || cv.width) / 2, dx = e.clientX - r.left - R, dy = e.clientY - r.top - R, dist = Math.sqrt(dx * dx + dy * dy); CP.h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; CP.s = Math.min(1, dist / R); if (CP.v < .05) CP.v = 1; var c = cpFromHsv(CP.h, CP.s, CP.v); cpSet(cpHex(c[0], c[1], c[2]), "wheel"); }
+  cv.addEventListener("pointerdown", function (e) { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { } pick(e); });
+  cv.addEventListener("pointermove", function (e) { if (drag) pick(e); });
+  cv.addEventListener("pointerup", function () { drag = false; });
+  el.addEventListener("input", function (e) {
+    var t = e.target, k = t.dataset.cf; if (!k) return;
+    if (k === "hex") { var n = cpNorm(t.value); if (n && /^#?[0-9a-f]{6}$/i.test(t.value.trim())) cpSet(n, "hex"); }
+    else if ("rgb".indexOf(k) >= 0 && k.length === 1) cpSet(cpHex(+cpQ("r").value || 0, +cpQ("g").value || 0, +cpQ("b").value || 0), "rgb");
+    else if ("cmyk".indexOf(k) >= 0 && k.length === 1) { var c = cpFromCmyk(+cpQ("c").value || 0, +cpQ("m").value || 0, +cpQ("y").value || 0, +cpQ("k").value || 0); cpSet(cpHex(c[0], c[1], c[2]), "cmyk"); }
+    else if (k === "v") { CP.v = (+t.value || 0) / 100; var c2 = cpFromHsv(CP.h, CP.s, CP.v); CP.cur = cpHex(c2[0], c2[1], c2[2]); cpSync("v"); cpWheel(); cpLiveQ(CP.cur); }
+    else if (k === "name") { var nn = cpNorm(t.value); if (nn) cpSet(nn, "name"); }
+  });
+  el.addEventListener("change", function (e) { var t = e.target; if (t.dataset.cf === "hex") { var n = cpNorm(t.value); if (n) cpSet(n, "hex"); else t.value = CP.cur; } if (t.dataset.cf === "name") { var nn = cpNorm(t.value); if (nn) cpSet(nn, "name"); } });
+  el.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.c) { cpSet(b.dataset.c, "preset"); cpApply(); return; }
+    if (b.dataset.cf === "drop") { cpDrop(); return; }
+    if (b.dataset.cf === "apply") cpApply();
+    if (b.dataset.cf === "cancel") cpClose();
+  });
+  var sw = el.querySelector(".cpsw");
+  if (sw) {
+    sw.addEventListener("mouseover", function (e) { var b = e.target.closest("button[data-c]"); if (b) cpLiveQ(b.dataset.c); });
+    sw.addEventListener("focusin", function (e) { var b = e.target.closest("button[data-c]"); if (b) cpLiveQ(b.dataset.c); });
+    sw.addEventListener("mouseleave", function () { cpLiveQ(CP.cur); });
+  }
+  el.addEventListener("keydown", function (e) { if (e.key === "Escape" && el.classList.contains("cpdropping")) return; if (e.key === "Escape") { e.stopPropagation(); cpClose(); } if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); var n = cpNorm(e.target.value); if (n && e.target.dataset.cf !== "v") cpSet(n, e.target.dataset.cf === "name" ? "name" : "hex"); cpApply(); } });
+}
+function cpApply() {
+  var v = CP.cur, btn = CP.btn, wasLive = !!CP.live;
+  if (wasLive) cpLiveUndo(true);
+  var t = cpFind(); CP.live = null; cpClose();
+  if (!t || !t.isConnected) return;
+  if (!btn || !btn.isConnected) btn = t.closest(".cpw") && t.closest(".cpw").querySelector(".cpb");
+  cpFire(t, v);
+  if (btn && !btn.isConnected) btn = t.isConnected && t.closest(".cpw") && t.closest(".cpw").querySelector(".cpb");
+  if (btn && btn.isConnected) { var tmp = document.createElement("div"); tmp.innerHTML = cpButton(v, btn.dataset.cpp, btn.title); var nb = tmp.firstChild; btn.replaceWith(nb); }
+  if (typeof sound === "function") sound("select");
+}
+function cpClose() { clearTimeout(CP.timer); if (CP.el) { CP.el.remove(); CP.el = null; } if (CP.live) cpLiveUndo(true); CP.key = null; }
+function cpInit() {
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".cpb");
+    if (b) { e.preventDefault(); if (CP.el && CP.btn === b) cpClose(); else cpOpen(b); return; }
+    if (CP.el && !CP.el.contains(e.target)) cpClose();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && CP.el && !CP.el.classList.contains("cpdropping")) cpClose(); });
+  window.addEventListener("resize", cpClose);
+  document.addEventListener("input", function (e) { var t = e.target; if (!t.closest || !t.closest(".cpw") || t.type === "hidden") return; var w = t.closest(".cpw"), b = w.querySelector(".cpb"), n = cpNorm(t.value); if (b && n) { b.querySelector(".cps").style.background = n; b.querySelector(".cpv").textContent = n; } });
+}
+
+
+/* ---------- settings ---------- */
+function proxyScript(){return["/**"," * Transform proxy for the "+CFG.formname+" dashboard (Google Apps Script web app)"," * Made by the Transform App Builder. Nothing in this script needs changing: paste it as it is."," *"," * The dashboard asks this script for the form's records, and this script asks Transform."," * It only runs one read command, GetFormInstancesArrayForFormId, on the forms in ALLOWED_FORMS. It can't write to Transform."," *"," * Script Properties (Project Settings > Script properties):"," *   TRANSFORM_API_KEY  your Transform API key. Recommended: then the key never reaches the browser."," *                      If you leave it out, the dashboard sends the key you type in its Settings each time."," *   PROXY_TOKEN        a shared secret the dashboard sends with each request (run makeToken once to create it)"," *   ALLOWED_FORMS      optional, comma separated form ids; default "+CFG.formid," *"," * Deploy: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone. Copy the URL ending in /exec"," * into the dashboard's Settings. After you edit this file, use Deploy > Manage deployments > Edit > Version: New version."," */","var TF_BASE = 'https://transform.alphasoftware.com/transformAPIVersion1.a5svc/';","var CMD = 'GetFormInstancesArrayForFormId';","var DEFAULT_FORM = '"+CFG.formid.replace(/'/g,"")+"';","",
+ "function doGet(e) { return out_(handle_((e && e.parameter) || {})); }","function doPost(e) {","  var p = {};","  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { p = {}; }","  return out_(handle_(p));","}","function handle_(p) {","  var props = PropertiesService.getScriptProperties();","  var key = props.getProperty('TRANSFORM_API_KEY') || String(p.apikey || '');","  var tok = props.getProperty('PROXY_TOKEN');","  if (!tok) return fail_('the proxy has no PROXY_TOKEN in Script Properties; run makeToken once');","  if (!same_(String(p.token || ''), tok)) return fail_('wrong or missing proxy token');","  if (!key) return fail_('no Transform API key: add TRANSFORM_API_KEY in Script Properties or type it in the dashboard Settings');","  if (String(p.cmd || CMD) !== CMD) return fail_('this proxy only reads records (' + CMD + ')');","  var forms = String(props.getProperty('ALLOWED_FORMS') || DEFAULT_FORM).split(',').map(function (s) { return s.trim(); });","  var form = String(p.form || DEFAULT_FORM).trim();","  if (forms.indexOf(form) < 0) return fail_('form ' + form + ' is not in ALLOWED_FORMS');","  var page = clamp_(p.page, 1, 1000, 1), size = clamp_(p.size, 1, 500, 200);","  var url = TF_BASE + CMD + '/' + encodeURIComponent(form) + '?paginated=true&pagesize=' + size + '&pageNumber=' + page + '&mode=detailed';","  var r;","  try { r = UrlFetchApp.fetch(url, { method: 'get', headers: { apikey: key, accept: 'application/json' }, muteHttpExceptions: true }); }","  catch (err) { return fail_('could not reach Transform (' + err + ')'); }","  var code = r.getResponseCode(), text = r.getContentText();","  if (code !== 200) { var et = ''; try { et = JSON.parse(text).errorText || ''; } catch (err) {} return fail_('Transform answered HTTP ' + code + (et ? ': ' + et : '')); }","  try { JSON.parse(text); } catch (err) { return fail_('Transform did not answer with JSON'); }","  return text;","}","function out_(t) { return ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.JSON); }","function fail_(m) { return JSON.stringify({ error: true, errorText: m, result: [] }); }","function clamp_(v, lo, hi, d) { var n = parseInt(v, 10); return isNaN(n) ? d : Math.max(lo, Math.min(hi, n)); }","function same_(a, b) { if (a.length !== b.length) return false; var d = 0; for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }","","/** Run once from the editor: makes a random PROXY_TOKEN and shows it in the log, to paste into the dashboard Settings. */","function makeToken() {","  var t = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);","  PropertiesService.getScriptProperties().setProperty('PROXY_TOKEN', t);","  Logger.log('PROXY_TOKEN saved. Paste it into the dashboard (Settings > Proxy token):\\n' + t);","}","","/** Run from the editor to check the key and the form before you deploy. */","function testTransform() {","  var j = JSON.parse(handle_({ token: PropertiesService.getScriptProperties().getProperty('PROXY_TOKEN'), form: DEFAULT_FORM, page: 1, size: 5 }));","  Logger.log(j.error ? 'Not working: ' + j.errorText : 'Working. First page holds ' + ((j.result || []).length) + ' records (asked for 5).');","}",""].join("\n")}
+function openSettings(){var tg=kpiDefs().filter(function(k){return k.id!=="count"}),dateOpts='<option value="">Date the record was made</option>'+DATES.filter(function(f){return!f.g}).map(function(f){return'<option value="'+esc(f.p)+'"'+(SET.dateField===f.p?" selected":"")+">"+esc(f.l)+"</option>"}).join("");
+ var inp=function(id,v,ph,pw){return'<input type="'+(pw?"password":"text")+'" id="'+id+'" value="'+esc(v||"")+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+(pw?' autocomplete="off"':"")+' spellcheck="false">'};
+ var h='<fieldset><legend>Records</legend><div class="frm"><label for="sSrc">Records come from</label><select id="sSrc">'+SRC_OPTS.map(function(o){return'<option value="'+o+'"'+(SET.src===o?" selected":"")+">"+SRCL[o]+"</option>"}).join("")+'</select>'+
+ '<label for="sLive" data-nf>Use live data</label><div data-nf><input type="checkbox" id="sLive"'+(SET.live?" checked":"")+'></div><div class="hint" data-nf>Off shows sample data made from the form\'s fields.</div></div>'+
+ '<div class="frm" data-src="supabase"><label for="sSbUrl">Supabase address</label>'+inp("sSbUrl",SET.sbUrl,"https://abcd1234.supabase.co")+'<label for="sSbKey">Publishable key</label>'+inp("sSbKey",SECRET.sbkey,"sb_publishable_... or the anon key",1)+'<div class="hint">The same public key the app uses. It stays in this page only and is never saved.</div>'+
+ '<label for="sSbTable">Table</label>'+inp("sSbTable",SET.sbTable,"records")+'<label for="sSbEmail">Reader email</label>'+inp("sSbEmail",SET.sbEmail,"you@example.com")+'<label for="sSbPass">Reader password</label>'+inp("sSbPass",SECRET.sbpass,"",1)+
+ '<div class="hint">Sign in as a dashboard reader: a user you add in Supabase under Authentication &gt; Users, whose email is on the readers list in the setup SQL. The app\'s key can only add records, so reading needs this sign-in. The password stays in this page only.</div></div>'+
+ '<div class="frm" data-src="sheets"><label for="sGsUrl">Apps Script address</label>'+inp("sGsUrl",SET.gsUrl,"https://script.google.com/macros/s/.../exec")+'<div class="hint">The web app address the app sends records to.</div><label for="sGsKey">Read key</label>'+inp("sGsKey",SECRET.gskey,"",1)+
+ '<div class="hint">Run makeReadKey once in the sheet\'s Apps Script editor and paste the key it logs. The sheet needs the newer script with the read part (Get the sheet script below), deployed as a new version. The key stays in this page only.</div></div>'+
+ '<div class="frm" data-src="url"><label for="sRdUrl">Web address</label>'+inp("sRdUrl",SET.rdUrl,"https://example.com/records.json")+'<div class="hint">An https address that answers with the records as JSON: a list, or {"records": [...]}, each with id, created, user, status and data, the way the app sends them. A webhook service usually needs its own export or a small read endpoint for this.</div>'+
+ '<label for="sRdTok">Token</label>'+inp("sRdTok",SECRET.rdtok,"optional",1)+'<div class="hint">Optional. Sent as a Bearer header. It stays in this page only.</div></div>'+
+ '<div class="frm" data-src="file"><label>Records files</label><div class="hc"><button class="tb" id="sFile">Load records files...</button><button class="tb" id="sFileX">Clear loaded records</button><span id="sFileN" style="font-size:13px">'+FILEREC.length+' loaded</span></div>'+
+ '<div class="hint">The JSON file from the app\'s <b>Download my records</b>, or its spreadsheet (CSV). Load several to put people\'s records together; a record already loaded is skipped. Loaded records stay in this page only, so load them again after a reload.</div></div>'+
+ '<div class="frm" data-src="transform"><label for="sProxy">Proxy address</label><input type="text" id="sProxy" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(SET.proxy)+'"><div class="hint">Browsers can\'t call Transform directly, so the dashboard asks a small Google Apps Script proxy. Get the proxy script below.</div>'+
+ '<label for="sTok">Proxy token</label><input type="password" id="sTok" value="'+esc(SET.token)+'" autocomplete="off">'+
+ '<label for="sTfKey">Transform API key</label><input type="password" id="sTfKey" value="'+esc(SECRET.tfkey)+'" autocomplete="off"><div class="hint">Optional. Leave empty when the key is in the proxy\'s Script Properties. A key typed here stays in this page only and is never saved.</div>'+
+ '<label for="sForm">Form ID</label><input type="text" id="sForm" value="'+esc(SET.formid)+'"></div>'+
+ '<div class="frm"><label for="sDate">Date to use</label><select id="sDate">'+dateOpts+'</select></div>'+
+ '<div class="hc"><button class="tb" id="sTest">Test connection</button><button class="tb" id="sGs">Get the proxy script</button><span id="sRes" style="font-size:13px"></span></div></fieldset>'+
+ '<fieldset><legend>AI</legend><div class="frm"><label for="sAi">AI service</label><select id="sAi">'+[["anthropic","Anthropic (Claude)"],["gemini","Google Gemini"],["openai","OpenAI (ChatGPT)"]].map(function(x){return'<option value="'+x[0]+'"'+(SET.ai===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")+'</select><label for="sModel">Model</label><input type="text" id="sModel" value="'+esc(SET.model||AI_DEF[SET.ai]||"")+'"><label for="sAiKey">AI key</label><input type="password" id="sAiKey" value="'+esc(SECRET.aikey)+'" autocomplete="off"><div class="hint">Stays in this page only. It is never saved, so you type it again after a reload.</div></div></fieldset>'+
+ '<fieldset><legend>KPI targets</legend><div class="frm">'+(tg.length?tg.map(function(k){var t=SET.targets[k.id]||{};return'<label>'+esc(k.l)+'</label><div class="hc"><input type="number" step="any" data-tg="'+esc(k.id)+'" value="'+esc(t.v!=null?t.v:k.tgt!=null?k.tgt:"")+'" placeholder="no target" style="width:120px"><select data-td="'+esc(k.id)+'">'+[["up","Higher is better"],["down","Lower is better"]].map(function(x){return'<option value="'+x[0]+'"'+(((t.dir||k.dir||"up")===x[0])?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select></div>"}).join(""):"<div>No KPIs need targets on this form.</div>")+'</div></fieldset>'+
+ '<fieldset><legend>Look</legend><div class="frm"><label for="sLogo">Logo</label><div class="hc"><input type="file" id="sLogo" accept="image/*"><button class="tb" id="sLogoX">Remove logo</button></div><label>Panels</label><div>'+paneDefs().map(function(p){return'<label style="display:inline-flex;gap:4px;margin:0 10px 4px 0"><input type="checkbox" data-hide="'+esc(p.id)+'"'+(SET.hidden[p.id]?"":" checked")+"> "+esc(p.t)+"</label>"}).join("")+"</div>"+
+ '<label>Colors</label><div><div class="dcols">'+DCOLS.map(function(c){var v=SET[c[0]]||"",shown=v||(c[0]==="cpri"?THEMES.custom.pri:c[0]==="csec"?THEMES.custom.sec:c[0]==="chead"?THEMES.custom.head:DCOL_DEF[c[0]]);return'<div><label>'+c[1]+'</label><span class="cpw"><input type="hidden" data-dcol="'+c[0]+'" value="'+esc(v)+'">'+cpButton(shown,c[2],"Pick the "+c[1].toLowerCase())+"</span></div>"}).join("")+'</div><div class="hint">Picking a main, second or header color switches the dashboard to Custom colors when you save.</div><div class="hc" style="margin-top:6px"><button class="tb" id="sColX">Reset colors</button></div></div>'+
+ "</div></fieldset>";
+ var m=modal("Settings",h,[["Clear saved settings",function(){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(LS)===0)localStorage.removeItem(k)})}catch(e){}toast("Saved settings cleared. Reloading.");setTimeout(function(){location.reload()},700)}],["Cancel",null],["Save",function(){read();saveSettings();applyTheme();showFileBtn();load();toast("Settings saved. Keys and passwords were not saved.")},"pri","sSave"]]);
+ function read(){readConn();SET.formid=$("sForm").value.trim()||CFG.formid;SET.dateField=$("sDate").value;SET.ai=$("sAi").value;SET.model=$("sModel").value.trim();SECRET.aikey=$("sAiKey").value.trim();
+  Array.prototype.forEach.call(m.el.querySelectorAll("[data-tg]"),function(i){var id=i.getAttribute("data-tg");SET.targets[id]={v:i.value===""?"":Number(i.value),dir:m.el.querySelector('[data-td="'+id+'"]').value}});
+  var cc=false;Array.prototype.forEach.call(m.el.querySelectorAll("[data-dcol]"),function(i){var k=i.getAttribute("data-dcol"),v=cpNorm(i.value)||"";if(v!==(SET[k]||"")){SET[k]=v;if(/^c(pri|sec|head)$/.test(k)&&v)cc=true}});if(cc){SET.theme="custom";var th=$("thm");if(th)th.value="custom"}
+  Array.prototype.forEach.call(m.el.querySelectorAll("[data-hide]"),function(c){if(c.checked)delete SET.hidden[c.getAttribute("data-hide")];else SET.hidden[c.getAttribute("data-hide")]=1})}
+ $("sAi").onchange=function(){$("sModel").value=AI_DEF[this.value]||""};
+ function readConn(){var sb=[SET.sbUrl,SET.sbEmail,SECRET.sbkey,SECRET.sbpass].join("|");SET.src=$("sSrc").value;SET.live=$("sLive").checked;SET.proxy=$("sProxy").value.trim();SET.token=$("sTok").value.trim();SECRET.tfkey=$("sTfKey").value.trim();
+  SET.sbUrl=$("sSbUrl").value.trim();SECRET.sbkey=$("sSbKey").value.trim();SET.sbTable=$("sSbTable").value.trim()||"records";SET.sbEmail=$("sSbEmail").value.trim();SECRET.sbpass=$("sSbPass").value;SET.gsUrl=$("sGsUrl").value.trim();SECRET.gskey=$("sGsKey").value.trim();SET.rdUrl=$("sRdUrl").value.trim();SECRET.rdtok=$("sRdTok").value.trim();
+  if(sb!==[SET.sbUrl,SET.sbEmail,SECRET.sbkey,SECRET.sbpass].join("|"))SECRET.sbtok=""}
+ function showSrc(){var v=$("sSrc").value;Array.prototype.forEach.call(m.el.querySelectorAll("[data-src]"),function(b){b.style.display=b.getAttribute("data-src")===v?"":"none"});Array.prototype.forEach.call(m.el.querySelectorAll("[data-nf]"),function(b){b.style.display=v==="file"?"none":""});
+  var g=$("sGs");g.style.display=v==="url"||v==="file"?"none":"";g.textContent=v==="supabase"?"Get the setup SQL":v==="sheets"?"Get the sheet script":"Get the proxy script";$("sTest").style.display=v==="file"?"none":"";$("sRes").textContent=""}
+ $("sSrc").onchange=function(){showSrc();tone("click")};showSrc();
+ $("sFile").onclick=function(){pickFiles();setTimeout(function(){var n=$("sFileN");if(n)n.textContent=FILEREC.length+" loaded"},1500)};
+ $("sFileX").onclick=function(){FILEREC=[];FILEN=0;$("sFileN").textContent="0 loaded";toast("Loaded records cleared.")};
+ $("sGs").onclick=function(){var v=$("sSrc").value;if(v==="supabase"){saveBlob(CFG.formid+"_Supabase_setup.sql",new Blob([CFG.sql||sbReadSql()],{type:"text/plain"}));toast("Setup SQL downloaded. Run it in the Supabase SQL editor.",5000);return}
+  if(v==="sheets"){if(!CFG.gs){toast("Export the dashboard again from the builder to get the sheet script.");return}saveBlob(CFG.formid+"_SheetScript.gs",new Blob([CFG.gs],{type:"text/plain"}));toast("Sheet script downloaded. Paste it over the old one in Extensions > Apps Script, then deploy a new version.",6000);return}
+  saveBlob(CFG.formid+"_TransformProxy.gs",new Blob([proxyScript()],{type:"text/plain"}));toast("Proxy script downloaded. Paste it into a new Apps Script project.",5000)};
+ $("sTest").onclick=async function(){var res=$("sRes"),v=$("sSrc").value;if(v!=="transform"){var o1=JSON.stringify(SET),o2=JSON.stringify(SECRET);readConn();res.textContent="Testing...";res.style.color="";
+  try{var L=v==="supabase"?await loadSupabase(5):v==="sheets"?await loadSheets():await loadUrl(),n=L.length;res.textContent=n?"Working. "+(v==="supabase"?"The first page has "+n+" record"+(n===1?"":"s"):n+" record"+(n===1?"":"s")+" came back")+".":v==="supabase"?"Signed in, but no records came back. Check that this email is on the readers list in the setup SQL, and that the app has sent records.":"Working, but there are no records yet.";res.style.color=n?"var(--good)":"var(--watch)";tone("on")}catch(e){res.textContent="Not working: "+e.message;res.style.color="var(--bad)";tone("alert")}
+  var tk=SECRET.sbtok,ex=SECRET.sbexp;Object.assign(SET,JSON.parse(o1));Object.assign(SECRET,JSON.parse(o2));if(tk){SECRET.sbtok=tk;SECRET.sbexp=ex}return}
+  var o={proxy:SET.proxy,token:SET.token};SET.proxy=$("sProxy").value.trim();SET.token=$("sTok").value.trim();var k=SECRET.tfkey;SECRET.tfkey=$("sTfKey").value.trim();res.textContent="Testing...";res.style.color="";
+  try{if(!SET.proxy)throw new Error("type the proxy address first");var j=await proxyCall({cmd:"GetFormInstancesArrayForFormId",form:$("sForm").value.trim()||CFG.formid,page:1,size:5,token:SET.token,apikey:SECRET.tfkey||undefined});var n=(Array.isArray(j)?j:j.result||[]).length;res.textContent="Working. The first page has "+n+" record"+(n===1?"":"s")+".";res.style.color="var(--good)";tone("on")}catch(e){res.textContent="Not working: "+e.message;res.style.color="var(--bad)";tone("alert")}SET.proxy=o.proxy;SET.token=o.token;SECRET.tfkey=k};
+ $("sLogo").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>400000){toast("Pick a logo under 400 KB.");return}var rd=new FileReader();rd.onload=function(){SET.logo=rd.result;applyTheme()};rd.readAsDataURL(f)};
+ $("sLogoX").onclick=function(){SET.logo="";applyTheme()};
+ $("sColX").onclick=function(){DCOLS.forEach(function(c){delete SET[c[0]];var i=m.el.querySelector('[data-dcol="'+c[0]+'"]');i.value="";var w=i.closest(".cpw"),b=w.querySelector(".cpb"),d=document.createElement("div");d.innerHTML=cpButton(c[0]==="cpri"?CFG.pri:c[0]==="csec"?CFG.sec:c[0]==="chead"?CFG.pri:DCOL_DEF[c[0]],c[2],"Pick the "+c[1].toLowerCase());b.replaceWith(d.firstChild)});if(SET.theme==="custom")SET.theme="app";var th=$("thm");if(th)th.value=SET.theme;applyTheme();render();tone("off")}}
+
+function showFileBtn(){var b=$("bFile");if(b)b.style.display=SET.src==="file"?"":"none"}
+function sbReadSql(){var t=String(SET.sbTable||"records").toLowerCase().replace(/[^a-z0-9_]/g,"_");return"-- Let dashboard readers read the records\r\ndrop policy if exists \"dashboard readers can read\" on public."+t+";\r\ncreate policy \"dashboard readers can read\" on public."+t+" for select to authenticated using ((auth.jwt() ->> 'email') in ('reader@example.com'));\r\n"}
+/* ---------- header ---------- */
+function initHeader(){var per=$("per");per.innerHTML=PERIODS.map(function(p){return'<option value="'+p[0]+'"'+(p[0]===PER?" selected":"")+">"+p[1]+"</option>"}).join("");per.onchange=function(){PER=per.value;lsSet("period",PER);tone("click");render()};
+ var th=$("thm");th.innerHTML=Object.keys(THEMES).map(function(k){return'<option value="'+k+'"'+(k===SET.theme?" selected":"")+">"+THEMES[k].n+"</option>"}).join("");th.onchange=function(){SET.theme=th.value;saveSettings();applyTheme();tone("click");render()};
+ var tg=function(id,key){var b=$(id);b.classList.toggle("on",!!SET[key]);b.onclick=function(){SET[key]=!SET[key];saveSettings();b.classList.toggle("on",!!SET[key]);tone(SET[key]?"on":"off");render()}};tg("bLbl","labels");tg("bAlert","alerts");tg("bSnd","sound");
+ if(!FLAGS.length)$("bAlert").style.display="none";
+ $("bFilt").onclick=function(){$("fp").classList.toggle("hide");tone("click")};if(window.innerWidth<760)$("fp").classList.add("hide");
+ $("fClr").onclick=function(){FILT={};ALERT_ONLY=false;updFiltBtns();tone("off");render()};
+ $("bRef").onclick=function(){load()};$("bFile").onclick=pickFiles;showFileBtn();$("bSet").onclick=openSettings;if(AS){$("bAppSet").style.display="";$("bAppSet").onclick=openAppSettings}
+ $("alert").onclick=function(){ALERT_ONLY=!ALERT_ONLY;tone(ALERT_ONLY?"alert":"off");render()}}
+/* ---------- App Settings: values the team changes here, which the app pulls in ---------- */
+var AS=CFG.appset||null,ASV={vals:[],from:"",when:"",log:[]},ASPASS="";
+function asNum(v){var n=parseFloat(v);return isFinite(n)?n:null}
+function asParParse(v){return String(v||"").split("|").map(function(x){var i=x.lastIndexOf(":");return i<0?null:{item:x.slice(0,i).trim(),par:x.slice(i+1).trim()}}).filter(function(x){return x&&x.item})}
+function asClean(s,n){return String(s==null?"":s).replace(/[^\x20-\x7e]/g,"").replace(/"/g,"'").replace(/;;+/g,";").trim().slice(0,n||4000)}
+function asProblem(it,v){var s=String(v==null?"":v).trim(),lo=asNum(it.lo),hi=asNum(it.hi),out="";function ok(n){return(lo===null||n>=lo)&&(hi===null||n<=hi)}
+ var al=lo!==null||hi!==null?" Allowed: "+(lo!==null?lo:"any")+" to "+(hi!==null?hi:"any")+(it.unit?" "+it.unit:"")+".":"";
+ if(/^(max|min|number)$/.test(it.kind)){if(s==="")out="Needs a number.";else if(!/^-?[\d.]+$/.test(s))out="Needs a number, like 12 or 7.5.";else if(!ok(+s))out="This looks off."+al}
+ else if(it.kind==="range"){var p=s.split("~"),a=asNum(p[0]),b=asNum(p[1]);if(p.length!==2||a===null||b===null)out="Needs a low and a high number.";else if(a>b)out="The low number is above the high number.";else if(!ok(a)||!ok(b))out="This looks off."+al}
+ else if(it.kind==="par"){var R=asParParse(s);R.forEach(function(r){if(out)return;if(!/^-?[\d.]+$/.test(r.par))out="The par for "+r.item+" needs a number.";else if(!ok(+r.par))out="The par for "+r.item+" looks off."+al})}
+ else if(it.kind==="list"){if(!s.split("|").filter(function(x){return x.trim()}).length)out="Add at least one choice."}
+ else if(it.kind==="email"){var E=s.split(/[,;\s]+/).filter(Boolean);if(!E.length)out="Needs an email address.";else if(E.length>3)out="Up to 3 addresses.";else if(E.some(function(e){return!/^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[A-Za-z]{2,}$/.test(e)}))out="One of the addresses doesn't look right."}
+ else if(it.kind==="phone"){var P=s.split(/[,;]+/).map(function(x){return x.trim()}).filter(Boolean);if(!P.length)out="Needs a phone number.";else if(P.length>3)out="Up to 3 numbers.";else if(P.some(function(x){return x.replace(/\D/g,"").length<10}))out="One of the numbers is too short."}
+ else if(it.kind==="toggle"){if(!/^(Yes|No)$/.test(s))out="Pick Yes or No."}
+ return out}
+function asVal(key,site){var v=ASV.vals.filter(function(x){return x.key===key&&(x.site||"")===(site||"")&&x.value!==""})[0];return v?v.value:null}
+function asCur(it,site){var v=asVal(it.key,site);if(v===null&&site)v=asVal(it.key,"");return v===null?it.def:v}
+function asPost(body){return fetch(AS.helper,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function asLoad(){
+ if(AS.store==="sheet"&&AS.helper)return asPost({action:"settings_get",token:AS.token,form:AS.form}).then(function(j){if(j.error)throw new Error(j.error);ASV.vals=j.values||[];ASV.from="the Google Sheet";ASV.when=j.updated||""},function(e){throw e});
+ if(AS.store==="file"&&AS.url)return fetch(AS.url+(AS.url.indexOf("?")<0?"?":"&")+"t="+Date.now()).then(function(r){if(!r.ok)throw new Error("The settings file could not be read ("+r.status+").");return r.json()}).then(function(j){ASV.vals=j.values||[];ASV.from="the settings file";ASV.when=j.updated||""});
+ return Promise.reject(new Error("No settings store is set up yet."))}
+function asEditor(it,v,i){var a=' data-k="'+i+'"';
+ if(it.kind==="range"){var p=String(v).split("~");return'<span class="asIn"><input type="number" step="any" class="asLo"'+a+' value="'+esc(p[0]||"")+'"> to <input type="number" step="any" class="asHi"'+a+' value="'+esc(p[1]||"")+'"> '+esc(it.unit||"")+'</span>'}
+ if(it.kind==="par"){var R=asParParse(v);return'<div class="asPar"'+a+'>'+R.concat([{item:"",par:""}]).map(function(r){return'<div class="asPr"><input class="asPi" placeholder="Item" value="'+esc(r.item)+'"><input class="asPp" type="number" step="any" placeholder="Par" value="'+esc(r.par)+'"></div>'}).join("")+'<button type="button" class="tb asPadd">Add an item</button></div>'}
+ if(it.kind==="list")return'<textarea class="asList"'+a+' rows="4" placeholder="One choice per line">'+esc(String(v).split("|").join("\n"))+'</textarea>';
+ if(it.kind==="toggle")return'<select class="asOne"'+a+'><option'+(v==="Yes"?" selected":"")+'>Yes</option><option'+(v==="No"?" selected":"")+'>No</option></select>';
+ var ty=/^(max|min|number)$/.test(it.kind)?' type="number" step="any"':it.kind==="email"?' type="text" inputmode="email"':' type="text"';
+ return'<input class="asOne"'+a+ty+' value="'+esc(v)+'"> '+esc(it.unit||"")}
+function asRead(box,it,i){
+ if(it.kind==="range"){var lo=box.querySelector('.asLo[data-k="'+i+'"]').value.trim(),hi=box.querySelector('.asHi[data-k="'+i+'"]').value.trim();return lo+"~"+hi}
+ if(it.kind==="par"){var P=box.querySelector('.asPar[data-k="'+i+'"]');return Array.prototype.map.call(P.querySelectorAll(".asPr"),function(r){var n=asClean(r.querySelector(".asPi").value,80).replace(/[|:]/g," "),p=r.querySelector(".asPp").value.trim();return n?n+":"+p:""}).filter(Boolean).join("|")}
+ if(it.kind==="list")return box.querySelector('.asList[data-k="'+i+'"]').value.split(/\r?\n/).map(function(x){return asClean(x,120).replace(/\|/g," ")}).filter(Boolean).join("|");
+ return box.querySelector('.asOne[data-k="'+i+'"]').value.trim()}
+function openAppSettings(){if(!AS)return;var site="",tab="vals",m;
+ var html='<div class="asTop"><div class="seg" id="asTabs"><button type="button" data-t="vals" class="on">Settings</button>'+(AS.store==="sheet"?'<button type="button" data-t="log">Change log</button>':'')+'</div>'+(AS.sites&&AS.sites.length?' <label>'+esc(AS.siteLabel||"Site")+' <select id="asSite"><option value="">Main values (every '+esc((AS.siteLabel||"site").toLowerCase())+')</option>'+AS.sites.map(function(s){return'<option>'+esc(s)+'</option>'}).join("")+'</select></label>':'')+'</div><div id="asMsg" class="sub" style="margin:6px 0"></div><div id="asBody"></div>'+
+ '<div class="frm" style="margin-top:12px"><label for="asWho">Your name</label><input type="text" id="asWho" value="'+esc(SET.asWho||"")+'"><label for="asPw">Supervisor passcode</label><input type="password" id="asPw" autocomplete="current-password" value="'+esc(ASPASS)+'"><div class="hint">'+(AS.store==="sheet"?"The helper checks the passcode before it saves, and every change goes in the Settings log sheet.":"With a settings file, Save downloads a new file. Put it at the settings address so the app picks it up. The passcode only guards this screen.")+'</div></div>';
+ m=modal("App Settings",html,[["Close",null],["Save changes",function(){asSave(m);return false},"pri","asSaveB"]]);m.el.querySelector(".box").style.maxWidth="900px";
+ function msg(t,bad){var e=$("asMsg");e.textContent=t;e.style.color=bad?"var(--bad,#b91c1c)":""}
+ function draw(){var B=$("asBody");if(tab==="log"){B.innerHTML='<p class="sub">Loading the change log...</p>';asLog(m);return}
+  B.innerHTML='<table class="astab" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Setting</th><th style="text-align:left">Value'+(site?" for "+esc(site):"")+'</th><th style="text-align:left">Built-in</th></tr></thead><tbody>'+AS.items.map(function(it,i){var v=asCur(it,site),own=site?asVal(it.key,site)!==null:true;return'<tr data-i="'+i+'" style="border-top:1px solid var(--line)"><td style="padding:8px 6px;vertical-align:top"><b>'+esc(it.label)+'</b>'+(it.lo!==""||it.hi!==""?'<div class="sub">Allowed '+esc(it.lo||"any")+' to '+esc(it.hi||"any")+(it.unit?" "+esc(it.unit):"")+'</div>':'')+(site&&!own?'<div class="sub">Uses the main value</div>':'')+'</td><td style="padding:8px 6px">'+asEditor(it,v,i)+'<div class="asErr" style="color:var(--bad,#b91c1c);font-size:12.5px"></div></td><td style="padding:8px 6px;font-size:12.5px;color:var(--ink2)">'+esc(String(it.def).split("|").join(", ").replace("~"," to "))+'</td></tr>'}).join("")+'</tbody></table>';
+  B.querySelectorAll(".asPadd").forEach(function(b){b.onclick=function(){var d=document.createElement("div");d.className="asPr";d.innerHTML='<input class="asPi" placeholder="Item"><input class="asPp" type="number" step="any" placeholder="Par">';b.parentNode.insertBefore(d,b)}});
+  B.oninput=function(e){var tr=e.target.closest("tr[data-i]");if(!tr)return;var i=+tr.dataset.i,it=AS.items[i];tr.querySelector(".asErr").textContent=asProblem(it,asRead(B,it,i))}}
+ m.site=function(){return site};m.draw=draw;m.msg=msg;
+ $("asTabs").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});$("asSaveB").style.display=tab==="vals"?"":"none";draw()};
+ var ss=$("asSite");if(ss)ss.onchange=function(){site=ss.value;draw()};
+ msg("Loading the settings...");draw();
+ asLoad().then(function(){msg("Loaded from "+ASV.from+(ASV.when?", last changed "+ASV.when:"")+".");draw()},function(e){msg("Showing the built-in values. "+(e&&e.message||""),true);draw()});
+ return m}
+function asSave(m){var B=$("asBody"),site=m.site(),ch=[],bad=false,who=$("asWho").value.trim().slice(0,80);ASPASS=$("asPw").value;SET.asWho=who;saveSettings();
+ AS.items.forEach(function(it,i){var tr=B.querySelector('tr[data-i="'+i+'"]'),v=asRead(B,it,i),e=asProblem(it,v);tr.querySelector(".asErr").textContent=e;if(e){bad=true;return}if(v!==String(asCur(it,site)))ch.push({site:site,key:it.key,value:asClean(v)})});
+ if(bad){m.msg("Fix the values marked in red first. Nothing was saved.",true);tone("alert");return}
+ if(!ch.length){m.msg("Nothing changed.");return}
+ if(!who){m.msg("Type your name first, so the change log shows who made the change.",true);return}
+ if(!ASPASS){m.msg("Type the supervisor passcode first.",true);return}
+ var big=ch.filter(function(c){var it=AS.items.filter(function(x){return x.key===c.key})[0],o=asNum(asCur(it,site)),n=asNum(c.value);return o!==null&&n!==null&&o!==0&&Math.abs(n-o)/Math.abs(o)>=5});
+ if(big.length&&!confirm("These changed a lot: "+big.map(function(c){return AS.items.filter(function(x){return x.key===c.key})[0].label+" "+asCur(AS.items.filter(function(x){return x.key===c.key})[0],site)+" to "+c.value}).join(", ")+". Save them anyway?"))return;
+ if(AS.store==="sheet"){m.msg("Saving...");asPost({action:"settings_set",passcode:ASPASS,form:AS.form,by:who,changes:ch}).then(function(j){if(j.error){m.msg(j.error==="wrong passcode"?"That passcode isn't right. Nothing was saved.":j.error,true);if(j.error==="wrong passcode")ASPASS="";return}
+  return asLoad().then(function(){m.msg("Saved "+j.saved+" change"+(j.saved===1?"":"s")+". The app picks them up the next time the form opens, or on its Update settings tap.");tone("on");m.draw()})},function(e){m.msg("The helper could not be reached. Nothing was saved. "+(e&&e.message||""),true)});return}
+ /* settings file */
+ sha(AS.pass?"tab-appset:"+ASPASS:"").then(function(h){if(AS.pass&&h!==AS.pass){m.msg("That passcode isn't right. Nothing was saved.",true);ASPASS="";return}
+  ch.forEach(function(c){var x=ASV.vals.filter(function(v){return v.key===c.key&&(v.site||"")===c.site})[0];if(x)x.value=c.value;else ASV.vals.push({site:c.site,key:c.key,value:c.value})});
+  var now=new Date(),p=function(n){return(n<10?"0":"")+n},when=p(now.getMonth()+1)+"/"+p(now.getDate())+"/"+now.getFullYear()+" "+((now.getHours()%12)||12)+":"+p(now.getMinutes())+" "+(now.getHours()<12?"AM":"PM");
+  var text=";;"+ASV.vals.map(function(v){return v.key+(v.site?"@"+v.site:"")+"="+v.value}).join(";;")+";;updated="+when+";;";
+  var file={form:AS.form,updated:when,by:who,text:text,values:ASV.vals},a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,1)],{type:"application/json"}));var fn=(/([^\/?#]+\.json)(?:[?#]|$)/i.exec(AS.url)||[])[1]||AS.form+"_settings.json";a.download=fn;document.body.appendChild(a);a.click();a.remove();
+  ASV.when=when;m.msg("Saved "+fn+". Put it at "+AS.url+" (replace the old file) and the app picks it up the next time the form opens.");tone("on")})}
+function sha256Hex(msg) {
+  var K = [], H = [], p = 2, n = 0; function frac(x) { return (x - Math.floor(x)) * 4294967296 | 0; }
+  while (n < 64) { var ok = true; for (var d = 2; d * d <= p; d++) if (p % d === 0) { ok = false; break; } if (ok) { if (n < 8) H[n] = frac(Math.pow(p, 1 / 2)); K[n] = frac(Math.pow(p, 1 / 3)); n++; } p++; }
+  var b = unescape(encodeURIComponent(msg)), w = [], l = b.length * 8, i;
+  for (i = 0; i < b.length; i++) w[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+  w[l >> 5] |= 0x80 << (24 - l % 32); w[((l + 64 >> 9) << 4) + 15] = l;
+  for (i = 0; i < w.length; i += 16) {
+    var W = [], a = H.slice(0), t1, t2, j;
+    for (j = 0; j < 64; j++) {
+      if (j < 16) W[j] = w[i + j] | 0; else { var x = W[j - 15], y = W[j - 2]; W[j] = ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + W[j - 16] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) + W[j - 7] | 0; }
+      var e = a[4]; t1 = a[7] + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + (e & a[5] ^ ~e & a[6]) + K[j] + W[j] | 0;
+      var c = a[0]; t2 = ((c >>> 2 | c << 30) ^ (c >>> 13 | c << 19) ^ (c >>> 22 | c << 10)) + (c & a[1] ^ c & a[2] ^ a[1] & a[2]) | 0;
+      a = [t1 + t2 | 0].concat(a); a[4] = a[4] + t1 | 0; a.pop();
+    }
+    for (j = 0; j < 8; j++) H[j] = H[j] + a[j] | 0;
+  }
+  return H.map(function (v) { return ("00000000" + (v >>> 0).toString(16)).slice(-8); }).join("");
+}
+function sha(s){return Promise.resolve(s?sha256Hex(s):"")}
+function asLog(m){var B=$("asBody");ASPASS=$("asPw").value;if(!ASPASS){B.innerHTML='<p class="sub">Type the supervisor passcode below, then open the change log again.</p>';return}
+ asPost({action:"settings_log",passcode:ASPASS,form:AS.form,limit:200}).then(function(j){if(j.error){B.innerHTML='<p class="sub">'+esc(j.error==="wrong passcode"?"That passcode isn't right.":j.error)+'</p>';return}
+  var lab=function(k){var it=AS.items.filter(function(x){return x.key===k})[0];return it?it.label:k};ASV.log=j.log||[];
+  B.innerHTML=ASV.log.length?'<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left">When</th><th style="text-align:left">Who</th><th style="text-align:left">Setting</th><th style="text-align:left">Was</th><th style="text-align:left">Now</th><th></th></tr></thead><tbody>'+ASV.log.map(function(x){var d=new Date(x.when);return'<tr style="border-top:1px solid var(--line)"><td style="padding:6px">'+esc(isNaN(d)?x.when:d.toLocaleString())+'</td><td>'+esc(x.by)+'</td><td>'+esc(lab(x.key))+(x.site?" ("+esc(x.site)+")":"")+'</td><td>'+esc(x.old||"(built-in)")+'</td><td>'+esc(x.value)+'</td><td>'+(x.undoOf?'<span class="sub">undo</span>':'<button type="button" class="tb" data-undo="'+esc(x.id)+'">Undo</button>')+'</td></tr>'}).join("")+'</tbody></table>':'<p class="sub">No changes yet.</p>';
+  B.onclick=function(e){var b=e.target.closest("[data-undo]");if(!b)return;var who=$("asWho").value.trim();if(!who){m.msg("Type your name first, so the change log shows who made the change.",true);return}b.disabled=true;
+   asPost({action:"settings_undo",passcode:ASPASS,form:AS.form,id:b.dataset.undo,by:who}).then(function(r){if(r.error){m.msg(r.error,true);b.disabled=false;return}m.msg("Put "+lab(r.change.key)+(r.change.site?" for "+r.change.site:"")+" back to "+(r.change.value||(r.change.site?"the main value":"the built-in value"))+".");tone("on");asLoad().then(function(){asLog(m)})},function(){m.msg("The helper could not be reached.",true);b.disabled=false})}},function(e){B.innerHTML='<p class="sub">The helper could not be reached. '+esc(e&&e.message||"")+'</p>'})}
+
+window.TABDASH={appset:function(){return{cfg:AS,vals:ASV}},openAppSettings:openAppSettings,asProblem:asProblem,state:function(){return{all:ALL.length,shown:rows(0).length,source:SOURCE,src:SET.src,files:FILEREC.length,filters:FILT,panes:PANES.map(function(p){return p.id})}},addRecs:function(L){addRecs(L);SET.src="file";return load()},parseRecText:parseRecText,addFiles:addFiles,load:load,addFilter:addFilter,render:render,settings:SET,secret:SECRET,proxyScript:proxyScript,openSettings:openSettings,exportRows:exportRows,flatRow:flatRow,openRecord:openRecord,ALL:function(){return ALL}};
+applyTheme();initHeader();cpInit();load();
+})();
+</script>
+</body>
+</html>

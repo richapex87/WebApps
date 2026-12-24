@@ -635,7 +635,8 @@ var TABRT = (function () {
     supabase: { name: "Supabase", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url || !b.publicKey) return Promise.reject(new Error("The Supabase address or public key isn't set."));
       var p = payload(rec, A);
       return postJSON(b.url.replace(/\/$/, "") + "/rest/v1/" + encodeURIComponent(b.table || "records"), { id: p.id, app: p.app, formid: p.formid, version: p.version, status: p.status, created: p.created, sent: p.sent, user_name: p.user, title: p.title, data: p.data },
-        { apikey: b.publicKey, Authorization: "Bearer " + b.publicKey, Prefer: "return=minimal" }).catch(function (e) { /* 409: this record is already in the table, from an earlier try */ if (e && e.status === 409) return null; throw e; }); } },
+        /* a publishable key goes in the apikey header only; the older anon key is a sign-in token and goes in both */
+        Object.assign({ apikey: b.publicKey, Prefer: "return=minimal" }, /^sb_/.test(b.publicKey) ? {} : { Authorization: "Bearer " + b.publicKey })).catch(function (e) { /* 409: this record is already in the table, from an earlier try */ if (e && e.status === 409) return null; throw e; }); } },
     sheets: { name: "Google Sheets (Apps Script)", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url) return Promise.reject(new Error("No Apps Script address is set.")); return postJSON(b.url, payload(rec, A), null, true); } }
   };
 
@@ -688,6 +689,7 @@ var TABRT = (function () {
     try { I.user = opts.user || localStorage.getItem("tabapp-" + I.ns + "-user") || ""; } catch (e) { I.user = opts.user || ""; }
     try { I.parsed = new TPL.Interp(A.src, {}, {}); I.tplErr = ""; } catch (e) { I.parsed = null; I.tplErr = String(e.message || e); }
     installDevice(I);
+    if (W.TABMAP && A.cfg.maps) W.TABMAP.attach(I, { esc: esc, tr: tr, words: WORDS, paint: paint, runOn: runOn, gpsNow: gpsNow, rowFor: rowFor, call: function (m, u, ms) { return plainCall(m, u, ms, "", {}); } });
     I.el.classList.add("tabapp");
     holdTaps(I);
     I.el.addEventListener("change", function (e) { onChange(I, e); });
@@ -877,7 +879,9 @@ var TABRT = (function () {
       var G = ctxG(I, row), before = {}; Object.keys(G).forEach(function (x) { before[x] = G[x]; }); it.G = G;
       I.busy++; spin(I);
       return it.run(k, args || []).then(function (r) { return { ok: true, ret: r }; }, function (e) { return { ok: false, err: e }; }).then(function (out) {
-        I.busy--; putBack(I, G, before, row); spin(I);
+        I.busy--; var ch = putBack(I, G, before, row); spin(I);
+        /* what a button or a GPS field found, as against what a person typed or picked: the map asks before it replaces the second kind */
+        if (I.A.cfg.maps && (/^\*button_/i.test(k) || (I.fields[k.replace(/^\*changed_/i, "")] || {}).type === "location")) { I.rec.auto = I.rec.auto || {}; ch.forEach(function (f) { I.rec.auto[f] = I.rec.data[f]; }); }
         if (!out.ok) I.msgs.push(["", "The app's script stopped in " + k + ": " + String(out.err && out.err.message || out.err)]);
         return flushMsgs(I).then(function () { paint(I); return out; });
       });
@@ -1088,7 +1092,7 @@ var TABRT = (function () {
   /* While someone types, or while a finger is down, the screen must not be redrawn: a redraw removes the box they type in (which closes the phone's keyboard)
      or the thing they are tapping. paint() then only notes that a redraw is due, and it runs when the editor closes or the tap is over. */
   function editing(I) { if (I.edit && !I.el.contains(I.edit.el)) I.edit = null; return !!I.edit; }
-  function settle(I) { if (I.due && !I.press && !editing(I)) paint(I); }
+  function settle(I) { if (I.due && !I.press && !I.hold && !editing(I)) paint(I); }
   function holdTaps(I) {
     var tm = 0, up = function (ms) { clearTimeout(tm); tm = setTimeout(function () { I.press = false; settle(I); }, ms); };
     I.el.addEventListener("pointerdown", function () { I.press = true; up(5000); /* in case the finger is never seen to lift */ }, true);
@@ -1113,7 +1117,7 @@ var TABRT = (function () {
   function netChip(I) { var n = I.el.querySelector(".ta-net"), on = !(W.navigator && W.navigator.onLine === false); if (n) { n.className = "ta-net " + (on ? "on" : "off"); n.textContent = tr(I, on ? "Online" : "Offline"); } }
   function paint(I) {
     if (I.view !== "form" || !I.rec) { I.due = false; return; }
-    if (I.press || editing(I)) { I.due = true; netChip(I); return; }
+    if (I.press || I.hold || editing(I)) { I.due = true; netChip(I); return; }
     I.due = false;
     I.size = sizeNow();
     var G = ctxG(I, null), it = syncIt(I, G, {}), node = I.root, title = I.A.cfg.name || plain(I.A.form.formname || "Form", I.lang);
@@ -1125,9 +1129,11 @@ var TABRT = (function () {
     var slim = !barOn(I), k0 = node.kids[0] && node.kids[0].c, nm = slim && !top && !(k0 && (k0.cmd === "html" || k0.cmd === "heading")) ? '<h1 class="ta-name">' + esc(title) + "</h1>" : "";
     if (slim && top && !I.inv) act += '<div class="ta-foot"><button type="button" class="ta-link" data-a="back">&#8249; ' + esc(tr(I, "Back to my records")) + "</button></div>";
     var sc = I.el.querySelector(".ta-body"), keep = sc ? sc.scrollTop : 0, same = I.lastNode === node;
+    var foc = W.TABMAP && I.mapUi ? document.activeElement : null; /* taking the page down drops the focus */
     I.el.innerHTML = bar(I, title, !(I.inv && top)) + '<div class="ta-body ph-body sz-' + I.size + '">' + ro + nm + gridHtml(I, it, node.kids, topCols(I, node), G, null) + act + "</div>";
     I.lastNode = node;
     spin(I);
+    if (W.TABMAP) W.TABMAP.place(I, foc); /* the live map (rt_map.js), only in apps that have one */
     var nb = I.el.querySelector(".ta-body"); if (nb && same) nb.scrollTop = keep;
     if (I.target) { var tg = I.el.querySelector('[data-target="' + I.target.replace(/"/g, "") + '"]'); I.target = ""; if (tg && tg.scrollIntoView) tg.scrollIntoView({ block: "start" }); }
   }
@@ -1161,6 +1167,7 @@ var TABRT = (function () {
 
   /* ---------- taps ---------- */
   function onClick(I, e) {
+    if (e.target.closest(".ta-mapc")) return; /* the map answers its own taps */
     var a = e.target.closest("[data-a]");
     if (a) {
       var k = a.dataset.a;
