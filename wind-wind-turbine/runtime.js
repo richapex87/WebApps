@@ -621,7 +621,7 @@ var TABRT = (function () {
   function postJSON(url, body, headers, noCors, plain) {
     if (typeof fetch === "undefined") return Promise.reject(new Error("This browser can't send."));
     return fetch(url, { method: "POST", mode: noCors ? "no-cors" : "cors", headers: Object.assign({ "Content-Type": noCors || plain ? "text/plain;charset=utf-8" : "application/json" }, headers || {}), body: JSON.stringify(body) })
-      .then(function (r) { if (noCors || r.ok) return r; throw new Error("The server answered " + r.status + "."); });
+      .then(function (r) { if (noCors || r.ok) return r; var er = new Error("The server answered " + r.status + "."); er.status = r.status; throw er; });
   }
   function payload(rec, A) { return { id: rec.id, app: A.cfg.id, appName: A.cfg.name, version: A.cfg.version || 1, formid: A.form.formid, status: rec.status || "", created: rec.created, updated: rec.updated, sent: rec.sent, user: rec.user || "", title: rec.title || "", data: rec.data }; }
   var BACKENDS = {
@@ -631,7 +631,7 @@ var TABRT = (function () {
     supabase: { name: "Supabase", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url || !b.publicKey) return Promise.reject(new Error("The Supabase address or public key isn't set."));
       var p = payload(rec, A);
       return postJSON(b.url.replace(/\/$/, "") + "/rest/v1/" + encodeURIComponent(b.table || "records"), { id: p.id, app: p.app, formid: p.formid, version: p.version, status: p.status, created: p.created, sent: p.sent, user_name: p.user, title: p.title, data: p.data },
-        { apikey: b.publicKey, Authorization: "Bearer " + b.publicKey, Prefer: "resolution=ignore-duplicates,return=minimal" }); } },
+        { apikey: b.publicKey, Authorization: "Bearer " + b.publicKey, Prefer: "return=minimal" }).catch(function (e) { /* 409: this record is already in the table, from an earlier try */ if (e && e.status === 409) return null; throw e; }); } },
     sheets: { name: "Google Sheets (Apps Script)", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url) return Promise.reject(new Error("No Apps Script address is set.")); return postJSON(b.url, payload(rec, A), null, true); } }
   };
 
@@ -684,9 +684,9 @@ var TABRT = (function () {
     try { I.parsed = new TPL.Interp(A.src, {}, {}); I.tplErr = ""; } catch (e) { I.parsed = null; I.tplErr = String(e.message || e); }
     installDevice(I);
     I.el.classList.add("tabapp");
-    I.el.addEventListener("click", function (e) { onClick(I, e); });
+    holdTaps(I);
     I.el.addEventListener("change", function (e) { onChange(I, e); });
-    if (!opts.test && W.addEventListener) { W.addEventListener("online", function () { flush(I); paint(I); }); W.addEventListener("offline", function () { paint(I); }); W.addEventListener("resize", function () { if (I.view === "form") paint(I); }); }
+    if (!opts.test && W.addEventListener) { W.addEventListener("online", function () { flush(I); paint(I); }); W.addEventListener("offline", function () { paint(I); }); W.addEventListener("resize", function () { if (I.view === "form" && sizeNow() !== I.size) paint(I); inView(I); }); if (W.visualViewport) W.visualViewport.addEventListener("resize", function () { inView(I); }); }
     if (!opts.test) { I.timer = setInterval(function () { flush(I); }, 30000); setTimeout(function () { flush(I); }, 1500); }
     var tok = inviteTok(I), bk = (A.cfg.backend || {}).kind;
     if (tok && (bk === "sheets" || bk === "webhook")) I.chain = inviteStart(I, tok);
@@ -1010,8 +1010,35 @@ var TABRT = (function () {
     (function walk(kids) { kids.forEach(function (k) { if (k.c.cmd === "if") { walk(k.kids); return; } if (k.c.cmd === "else" || k.c.cmd === "elseif") return; var sp = +layoutFor(k.c, I.size).span; if (sp > n) n = sp; }); })(node.kids);
     return Math.max(1, Math.min(n, 12));
   }
+  /* While someone types, or while a finger is down, the screen must not be redrawn: a redraw removes the box they type in (which closes the phone's keyboard)
+     or the thing they are tapping. paint() then only notes that a redraw is due, and it runs when the editor closes or the tap is over. */
+  function editing(I) { if (I.edit && !I.el.contains(I.edit.el)) I.edit = null; return !!I.edit; }
+  function settle(I) { if (I.due && !I.press && !editing(I)) paint(I); }
+  function holdTaps(I) {
+    var tm = 0, up = function (ms) { clearTimeout(tm); tm = setTimeout(function () { I.press = false; settle(I); }, ms); };
+    I.el.addEventListener("pointerdown", function () { I.press = true; up(5000); /* in case the finger is never seen to lift */ }, true);
+    /* on a touch screen the old field loses focus after pointerup and just before the click, so wait for the click */
+    W.addEventListener("pointerup", function () { if (I.press) up(500); }, true);
+    W.addEventListener("pointercancel", function () { if (I.press) up(0); }, true);
+    I.el.addEventListener("click", function () { clearTimeout(tm); I.press = false; }, true);
+    I.el.addEventListener("click", function (e) {
+      /* iPhones keep the old field focused when something else is tapped: keep its answer first, without redrawing under the tap */
+      if (editing(I) && !I.edit.el.contains(e.target)) { I.press = true; I.edit.end(); I.press = false; }
+      onClick(I, e); settle(I);
+    });
+  }
+  /* keep the open field above the phone's keyboard and below the bar */
+  function inView(I) {
+    if (!editing(I)) return;
+    var v = W.visualViewport, top = v ? v.offsetTop : 0, h = v ? v.height : W.innerHeight, b = I.edit.el.getBoundingClientRect(), barH = (I.el.querySelector(".ta-bar") || { offsetHeight: 0 }).offsetHeight || 0, d = 0;
+    if (b.bottom > top + h - 12) d = b.bottom - (top + h - 12); if (b.top - d < top + barH + 8) d = b.top - (top + barH + 8);
+    if (d && W.scrollBy) W.scrollBy(0, d);
+  }
+  function netChip(I) { var n = I.el.querySelector(".ta-net"), on = !(W.navigator && W.navigator.onLine === false); if (n) { n.className = "ta-net " + (on ? "on" : "off"); n.textContent = tr(I, on ? "Online" : "Offline"); } }
   function paint(I) {
-    if (I.view !== "form" || !I.rec) return;
+    if (I.view !== "form" || !I.rec) { I.due = false; return; }
+    if (I.press || editing(I)) { I.due = true; netChip(I); return; }
+    I.due = false;
     I.size = sizeNow();
     var G = ctxG(I, null), it = syncIt(I, G, {}), node = I.root, title = I.A.cfg.name || plain(I.A.form.formname || "Form", I.lang);
     I.stack = I.stack.filter(function (ci) { return !!find(I.root, ci); });
@@ -1107,6 +1134,8 @@ var TABRT = (function () {
     var m = { qList: (c.list || []).map(function (x) { return { text: x.text === undefined ? x.value : x.text, value: x.value }; }), qValue: getV(I, c, row), qTitle: c.text || "" };
     var hasEd = I.parsed && findFn(I.parsed, ["*editor_" + c.groupPath]);
     var go = function () {
+      if (I.view !== "form" || !I.rec) return;
+      settle(I); if (editing(I)) return; /* another field was opened while this one's handler ran */
       var choices = hasEd && Array.isArray(m.qList) ? m.qList.map(function (x) { return x && typeof x === "object" ? { text: x.text === undefined ? x.value : x.text, value: x.value } : { text: x, value: x }; }) : null;
       var cl = I.el.querySelector('.cell[data-ci="' + cell.dataset.ci + '"]' + (row ? '[data-row="' + rowKey(row.an, row.i).replace(/"/g, "") + '"]' : ":not([data-row])")) || cell;
       editField(I, c, row, cl, choices);
@@ -1123,21 +1152,23 @@ var TABRT = (function () {
     if (t === "stopwatch") { if (I.sw && I.sw.f === c.groupPath) { var secs = Math.round((Date.now() - I.sw.t) / 1000); I.sw = null; setV(I, c, row, String(secs)); } else { I.sw = { f: c.groupPath, t: Date.now() }; paint(I); } return; }
     if (t === "scanner") return scan(I, function (s) { if (s !== null) setV(I, c, row, s); });
     var box = cell.querySelector("[data-ed]") || cell, ctl, opts = choices || c.list || [];
+    var shut = function (el) { if (I.edit && I.edit.el === el) I.edit = null; };
     var olbl = function (x) { return esc(plain(x.text === undefined ? x.value : x.text, I.lang)); };
     if ((t === "list" || t === "buttonlist") && opts.length && c.settings && c.settings.multi) {
       var w = document.createElement("div"), sel = String(v || "") ? String(v).split(",") : [], ended = false; w.className = "ta-choices";
-      w.innerHTML = opts.map(function (x, i) { return '<label class="ta-ch"><input type="checkbox" data-ix="' + i + '"' + (sel.indexOf(String(x.value)) >= 0 ? " checked" : "") + "> " + olbl(x) + "</label>"; }).join("") + '<div class="ta-chbar"><button type="button" class="ta-chdone">Done</button></div>';
-      var endIt = function () { if (ended) return; ended = true; var out = []; w.querySelectorAll("input[data-ix]").forEach(function (b) { if (b.checked) out.push(String(opts[+b.dataset.ix].value)); }); setV(I, c, row, out.join(",")); };
+      w.innerHTML = opts.map(function (x, i) { return '<label class="ta-ch"><input type="checkbox" data-ix="' + i + '"' + (sel.indexOf(String(x.value)) >= 0 ? " checked" : "") + "> " + olbl(x) + "</label>"; }).join("") + '<div class="ta-chbar"><button type="button" class="ta-chdone">Done</button></div>'; I.edit = { el: w, end: function () { endIt(); } };
+      var endIt = function () { if (ended) return; ended = true; shut(w); if (!I.rec) return; var out = []; w.querySelectorAll("input[data-ix]").forEach(function (b) { if (b.checked) out.push(String(opts[+b.dataset.ix].value)); }); setV(I, c, row, out.join(",")); };
       w.addEventListener("click", function (e) { e.stopPropagation(); if (e.target.closest(".ta-chdone")) endIt(); });
-      w.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); endIt(); } if (e.key === "Escape") { ended = true; paint(I); } });
+      w.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); endIt(); } if (e.key === "Escape") { ended = true; shut(w); paint(I); } });
       box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.appendChild(w); var f1 = w.querySelector("input"); if (f1) f1.focus(); return;
     }
     if (t === "list" || (t === "buttonlist" && opts.length)) { ctl = document.createElement("select"); ctl.size = Math.min(opts.length + 1, 10); ctl.innerHTML = '<option value="">(none)</option>' + opts.map(function (x) { return '<option value="' + esc(x.value) + '"' + (String(x.value) === String(v) ? " selected" : "") + ">" + olbl(x) + "</option>"; }).join(""); }
     else { ctl = document.createElement(c.settings && c.settings.multiline ? "textarea" : "input"); if (ctl.tagName === "INPUT") ctl.type = t === "number" || t === "integer" || t === "currency" || t === "signed" ? "number" : t === "date" ? "date" : t === "datetime" ? "datetime-local" : t === "phone" ? "tel" : "text"; if (ctl.tagName === "INPUT" && ctl.type === "number") { ctl.inputMode = "decimal"; ctl.step = "any"; } ctl.value = t === "date" ? toIso(v) : v; ctl.spellcheck = true; }
     ctl.className = "ta-in";
-    var done = false, fin = function () { if (done) return; done = true; var nv = ctl.value; if (t === "date" && nv) nv = fromIso(nv); setV(I, c, row, nv); };
+    var done = false, fin = function () { if (done) return; done = true; shut(ctl); if (!I.rec) return; var nv = ctl.value; if (t === "date" && nv) nv = fromIso(nv); setV(I, c, row, nv); };
     ctl.addEventListener("blur", fin); ctl.addEventListener("change", function () { if (ctl.tagName === "SELECT") fin(); });
-    ctl.addEventListener("keydown", function (e) { if (e.key === "Enter" && ctl.tagName !== "TEXTAREA") { e.preventDefault(); ctl.blur(); } if (e.key === "Escape") { done = true; paint(I); } });
+    ctl.addEventListener("keydown", function (e) { if (e.key === "Enter" && ctl.tagName !== "TEXTAREA") { e.preventDefault(); ctl.blur(); } if (e.key === "Escape") { done = true; shut(ctl); paint(I); } });
+    I.edit = { el: ctl, end: fin };
     box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.appendChild(ctl); ctl.focus();
     if (ctl.tagName === "INPUT" && /^(date|datetime-local)$/.test(ctl.type) && typeof ctl.showPicker === "function") { try { ctl.showPicker(); } catch (er) { } }
   }
