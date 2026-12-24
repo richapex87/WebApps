@@ -1,0 +1,1433 @@
+/* Small TPL interpreter for the subset used by the themed render library (preview and tests only). */
+(function (root) {
+  function Undef(m) { this.m = m; }
+  function Ret(v) { this.v = v; }
+  function Brk() { }
+  var TOK = /\s*(?:(\d+\.\d+|\d+)|("(?:\\.|[^"\\])*")|(@\w+|#{1,2}\w+|\^\w+|\$\w+|[A-Za-z_]\w*)|(!==|===|==|!=|>=|<=|&&|\|\||[-+*\/&(),.\[\]<>=:]))/y;
+  function tokenize(s) {
+    var out = [], i = 0;
+    while (i < s.length) {
+      if (!s.slice(i).trim()) break;
+      TOK.lastIndex = i; var m = TOK.exec(s);
+      if (!m) throw new Error("bad token at: " + s.slice(i));
+      i = TOK.lastIndex;
+      if (m[1] !== undefined) out.push(["num", parseFloat(m[1])]);
+      else if (m[2] !== undefined) out.push(["str", m[2].slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\")]);
+      else if (m[3] !== undefined) { if (m[3].indexOf("##") === 0) m[3] = m[3].slice(1); var lw = m[3].toLowerCase(); out.push(lw === "not" ? ["op", "!"] : lw === "and" ? ["op", "&&"] : lw === "or" ? ["op", "||"] : ["id", m[3]]); }
+      else out.push(["op", m[4] === "===" ? "==" : m[4] === ":" ? "," : m[4]]);
+    }
+    return out;
+  }
+  function jsnum(v) {
+    if (typeof v === "boolean") return v ? 1 : 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "string") { if (v.trim() === "") return 0; var n = Number(v); return n; }
+    return NaN;
+  }
+  function tostr(v) {
+    if (v === undefined || v === null) return "undefined";
+    if (typeof v === "number") { if (Number.isInteger(v)) return String(v); return String(Math.round(v * 1e10) / 1e10); }
+    if (v instanceof Date) return v.toISOString();
+    return String(v);
+  }
+  function add(a, b) {
+    var x = jsnum(a), y = jsnum(b);
+    var blank = function (z) { return typeof z === "string" && z.trim() === ""; };
+    if (!isNaN(x) && !isNaN(y) && !blank(a) && !blank(b) && !(a instanceof Date) && !(b instanceof Date)) return x + y;
+    return tostr(a) + tostr(b);
+  }
+  function truthy(v) { if (typeof v === "string") return v !== ""; if (typeof v === "number") return v !== 0 && !isNaN(v); return !!v; }
+  function looseeq(a, b) { if (a instanceof Date || b instanceof Date) return a === b; return a == b; }
+
+  function Interp(src, G, H) {
+    this.G = G; this.H = H || {}; this.funcs = {}; this.steps = 0; this.t0 = Date.now(); this.depth = 0; var cur = null, lines = src.replace(/\r\n/g, "\n").split("\n");
+    for (var k = 0; k < lines.length; k++) {
+      var s = lines[k].trim();
+      if (s.indexOf("FUNCTION ") === 0) { cur = (/^FUNCTION\s+(@?\w+)/.exec(s) || [0, s.split(/\s+/)[1]])[1]; this.funcs[cur] = []; }
+      else if (s === "ENDFUNCTION") cur = null;
+      /* event handlers (ON *LOAD, ON *changed_X, ON *button_X, ON *editor_X ...) so the preview and Test mode can run them */
+      else if (cur === null && /^ON\s+\*\S+\s*$/i.test(s)) { cur = s.replace(/^ON\s+/i, "").trim(); if (/^\*LOAD$/i.test(cur)) cur = "*LOAD"; this.funcs[cur] = this.funcs[cur] || []; }
+      else if (cur !== null && cur.charAt(0) === "*" && /^ENDON\b/i.test(s)) cur = null;
+      else if (cur !== null) this.funcs[cur].push(s);
+    }
+    this.cache = {};
+  }
+  var P = Interp.prototype;
+  P.parse = function (s) {
+    if (this.cache[s]) return this.cache[s];
+    this.t = tokenize(s); this.p = 0; var e = this.pOr();
+    if (this.p !== this.t.length) throw new Error("trailing tokens in " + s);
+    this.cache[s] = e; return e;
+  };
+  P.peek = function () { return this.t[this.p] || [null, null]; };
+  P.isop = function (v) { var k = this.peek(); return k[0] === "op" && k[1] === v; };
+  P.eat = function (v) { var tk = this.t[this.p]; if (v !== undefined && (!tk || tk[1] !== v)) throw new Error("expected " + v); this.p++; return tk; };
+  P.bin = function (sub, ops) {
+    var l = sub.call(this);
+    while (this.peek()[0] === "op" && ops.indexOf(this.peek()[1]) >= 0) { var op = this.eat()[1]; l = ["bin", op, l, sub.call(this)]; }
+    return l;
+  };
+  P.pOr = function () { return this.bin(this.pAnd, ["||"]); };
+  P.pAnd = function () { return this.bin(this.pCmp, ["&&"]); };
+  P.pCmp = function () { return this.bin(this.pCat, ["==", "!=", "!==", ">=", "<=", ">", "<"]); };
+  P.pCat = function () { return this.bin(this.pAdd, ["&"]); };
+  P.pAdd = function () { return this.bin(this.pMul, ["+", "-"]); };
+  P.pMul = function () { return this.bin(this.pUn, ["*", "/"]); };
+  P.pUn = function () { if (this.isop("!")) { this.eat(); return ["not", this.pCmp()]; } if (this.isop("-")) { this.eat(); return ["neg", this.pUn()]; } return this.pPost(); };
+  P.pPost = function () {
+    var e = this.pPrim();
+    for (;;) {
+      if (this.isop(".")) { this.eat(); e = ["mem", e, this.eat()[1]]; }
+      else if (this.isop("[")) { this.eat(); var i = this.pOr(); this.eat("]"); e = ["idx", e, i]; }
+      else return e;
+    }
+  };
+  P.pPrim = function () {
+    var tk = this.eat(), k = tk[0], v = tk[1];
+    if (k === "num" || k === "str") return ["lit", v];
+    if (k === "op" && v === "(") { var e = this.pOr(); this.eat(")"); return e; }
+    if (k === "id") {
+      if (this.isop("(")) {
+        this.eat(); var args = [];
+        if (!this.isop(")")) { args.push(this.pOr()); while (this.isop(",")) { this.eat(); args.push(this.pOr()); } }
+        this.eat(")"); return ["call", v, args];
+      }
+      return ["var", v];
+    }
+    throw new Error("unexpected token " + v);
+  };
+  P.ev = function (e, L) {
+    switch (e[0]) {
+      case "lit": return e[1];
+      case "var":
+        var n = e[1];
+        if (n[0] === "#") { var g = this.G[n.slice(1)]; return g === undefined ? "" : g; }
+        if (n in L) return L[n];
+        if (n[0] === "^") return n in this.H ? this.H[n] : "";
+        if (n === "$renderapp") return "filler";
+        if (n === "$userdisplayname" || n === "$accountdisplayname") return api.HOOK.user ? api.HOOK.user() : "Preview User";
+        throw new Undef("undefined variable " + n);
+      case "neg": return -jsnum(this.ev(e[1], L));
+      case "not": return !truthy(this.ev(e[1], L));
+      case "mem":
+        var o = this.ev(e[1], L);
+        if (o && typeof o === "object") return Object.prototype.hasOwnProperty.call(o, e[2]) ? o[e[2]] : undefined;
+        throw new Undef(e[2]);
+      case "idx":
+        var o2 = this.ev(e[1], L), i = this.ev(e[2], L);
+        if (Array.isArray(o2)) { i = Math.trunc(jsnum(i)); return i >= 0 && i < o2.length ? o2[i] : undefined; }
+        if (o2 && typeof o2 === "object") return o2[i];
+        throw new Undef("idx");
+      case "bin":
+        var op = e[1];
+        if (op === "&&") return truthy(this.ev(e[2], L)) && truthy(this.ev(e[3], L));
+        if (op === "||") return truthy(this.ev(e[2], L)) || truthy(this.ev(e[3], L));
+        var a = this.ev(e[2], L), b = this.ev(e[3], L);
+        switch (op) {
+          case "&": return tostr(a) + tostr(b);
+          case "+": return add(a, b);
+          case "-": return jsnum(a) - jsnum(b);
+          case "*": return jsnum(a) * jsnum(b);
+          case "/": return jsnum(a) / jsnum(b);
+          case "==": return looseeq(a, b);
+          case "!=": return !looseeq(a, b);
+          case "!==": return a !== b;
+        }
+        var x = a, y = b;
+        if (!(typeof a === "string" && typeof b === "string")) { x = jsnum(a); y = jsnum(b); }
+        return op === ">=" ? x >= y : op === "<=" ? x <= y : op === ">" ? x > y : x < y;
+      case "call": return this.call(e[1], e[2], L);
+    }
+    throw new Error("bad node");
+  };
+  P.call = function (name, argx, L) {
+    if (name === "isDefined") { try { var v = this.ev(argx[0], L); return v !== undefined && v !== null; } catch (er) { if (er instanceof Undef) return false; throw er; } }
+    var self = this, a = argx.map(function (x) { return self.ev(x, L); });
+    if (name[0] === "@") return this.run(name, a);
+    if (name === "args") { var ix = jsnum(a[0]) - 1; return ix < L.__args.length ? L.__args[ix] : ""; }
+    var f = BUILTINS[name];
+    if (!f) throw new Error("unknown function " + name);
+    return f.apply(null, a);
+  };
+  P.run = function (name, args) {
+    var body = this.funcs[name];
+    if (!body) throw new Error("no function " + name);
+    var L = { __args: args };
+    if (!this.depth) { this.steps = 0; this.t0 = Date.now(); }
+    if ((this.depth = (this.depth || 0) + 1) > 200) { this.depth--; throw new Error("too many nested calls in " + name); }
+    try { this.block(body, 0, body.length, L); } catch (r) { if (r instanceof Ret) return r.v; throw r; } finally { this.depth--; }
+    return "";
+  };
+  P.expr = function (s, L) { return this.ev(this.parse(s), L); };
+  function first(s) { if (!s) return ""; if (/^END\s+IF\b/i.test(s)) return "ENDIF"; if (/^(END\s*FOR|NEXT)\b/i.test(s)) return "ENDFOR"; if (/^EXIT\s*FOR\b/i.test(s)) return "EXITFOR"; if (/^ELSE\s+IF\b/i.test(s)) return "ELSEIF"; return s.split(/\s+/)[0].toUpperCase(); }
+  P.block = function (body, i, j, L) {
+    while (i < j) {
+      var s = body[i];
+      /* Guard: never let a preview lock the page (endless loop, huge FOR range) */
+      if (++this.steps > 300000 || ((this.steps & 1023) === 0 && Date.now() - this.t0 > 2000)) throw new Error("stopped: this TPL ran too long (a loop that never ends?)");
+      if (s === "" || s[0] === "'") { i++; continue; }
+      var u = first(s);
+      if (u === "IF") {
+        var branches = [], depth = 0, cond = s.slice(2).trim(), k = i + 1, seg = i + 1;
+        for (;;) {
+          if (k >= j) throw new Error("IF without ENDIF: " + s);
+          var w = first(body[k]);
+          if (w === "IF") depth++;
+          else if (w === "ENDIF") { if (depth === 0) { branches.push([cond, seg, k]); break; } depth--; }
+          else if (depth === 0 && (w === "ELSEIF" || w === "ELSE")) { branches.push([cond, seg, k]); cond = w === "ELSEIF" ? body[k].slice(6).trim() : null; seg = k + 1; }
+          k++;
+        }
+        for (var bI = 0; bI < branches.length; bI++) {
+          var br = branches[bI];
+          if (br[0] === null || truthy(this.expr(br[0], L))) { this.block(body, br[1], br[2], L); break; }
+        }
+        i = k + 1; continue;
+      }
+      if (u === "FOR") {
+        var m = /^FOR\s+(\w+)\s*=\s*(.+?)\s+TO\s+(.+)$/i.exec(s), d2 = 0, k2 = i + 1;
+        for (;;) { if (k2 >= j) throw new Error("FOR without ENDFOR: " + s); var w2 = first(body[k2]); if (w2 === "FOR") d2++; else if (w2 === "ENDFOR") { if (d2 === 0) break; d2--; } k2++; }
+        if (!m) throw new Error("cannot read FOR line: " + s);
+        var lo = jsnum(this.expr(m[2], L)), hi = jsnum(this.expr(m[3], L));
+        if (hi - lo > 100000) throw new Error("FOR loop too long (" + lo + " to " + hi + ")");
+        for (var v = lo; v <= hi; v++) { L[m[1]] = v; try { this.block(body, i + 1, k2, L); } catch (bx) { if (bx instanceof Brk) break; throw bx; } }
+        i = k2 + 1; continue;
+      }
+      if (u === "EXITFOR") throw new Brk();
+      if (/^return\b/i.test(s)) { var rest = s.slice(6).trim(); throw new Ret(rest ? this.expr(rest, L) : ""); }
+      if (s.indexOf("##") === 0) s = s.slice(1);
+      var ca = /^([#\w][\w]*(?:\.\w+)*)\s*([&+\-*\/])=\s*(.*)$/.exec(s);
+      if (ca) { s = ca[1] + " = " + ca[1] + " " + ca[2] + " (" + ca[3] + ")"; }
+      var ix = /^(\w+)\[(.+)\]\s*=(?!=)\s*(.*)$/.exec(s);
+      if (ix && ix[1] in L) { L[ix[1]][this.expr(ix[2], L)] = this.expr(ix[3], L); i++; continue; }
+      /* #Group[n].Field = value: a row that isn't there yet is made, as in Transform */
+      var gx = /^#(\w+)\[([^\]]+)\]\.(\w+)\s*=(?!=)\s*(.*)$/.exec(s);
+      if (gx) {
+        var gi = jsnum(this.expr(gx[2], L)), gv = this.expr(gx[4], L), ga = this.G[gx[1]];
+        if (!Array.isArray(ga)) ga = this.G[gx[1]] = [];
+        if (!(gi >= 0 && gi < 2000)) throw new Error("bad row number in " + s);
+        while (ga.length <= gi) ga.push({});
+        ga[gi][gx[3]] = gv; i++; continue;
+      }
+      var am = /^([#^\w][\w]*(?:\.\w+)*)\s*=(?!=)\s*(.*)$/.exec(s);
+      if (am) {
+        var val = this.expr(am[2], L), lhs = am[1];
+        if (lhs[0] === "#") this.G[lhs.slice(1)] = val;
+        else if (lhs[0] === "^" && lhs.indexOf(".") < 0) this.H[lhs] = val;
+        else if (lhs.indexOf(".") >= 0) { var parts = lhs.split("."), o = L[parts[0]]; for (var q = 1; q < parts.length - 1; q++) o = o[parts[q]]; o[parts[parts.length - 1]] = val; }
+        else L[lhs] = val;
+        i++; continue;
+      }
+      if (/^@?\w+\(.*\)$/.test(s)) { this.expr(s, L); i++; continue; }
+      if (/^@\w+$/.test(s)) { this.run(s, []); i++; continue; }
+      throw new Error("cannot run line: " + s);
+    }
+  };
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dateToFormat(v, f) {
+    if (v === undefined || v === null || String(v).trim() === "") return "";
+    var d = v instanceof Date ? v : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(String(v) + "T00:00:00") : new Date(v);
+    if (isNaN(d)) throw new Error("bad date");
+    var h12 = d.getHours() % 12 || 12, ap = d.getHours() < 12 ? "AM" : "PM";
+    var MN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    var map = { yyyy: String(d.getFullYear()), yy: String(d.getFullYear()).slice(2), MMMM: MN[d.getMonth()], MMM: MN[d.getMonth()].slice(0, 3), Month: MN[d.getMonth()], Mon: MN[d.getMonth()].slice(0, 3),
+      MM: pad(d.getMonth() + 1), M: String(d.getMonth() + 1), dd: pad(d.getDate()), d: String(d.getDate()),
+      HH: pad(d.getHours()), H: String(d.getHours()), hh: pad(h12), h: String(h12), mm: pad(d.getMinutes()), m: String(d.getMinutes()),
+      ss: pad(d.getSeconds()), s: String(d.getSeconds()), AM: ap, PM: ap, tt: ap, am: ap.toLowerCase(), pm: ap.toLowerCase(),
+      Wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()], x: String(d.getDate()) };
+    // Multi-letter tokens anywhere; single letters only when they stand alone (so words in the format aren't mangled)
+    var out = f.replace(/Wd(?![a-z])|Month|Mon(?![a-z])|yyyy|yy|MMMM|MMM|MM|dd|HH|hh|mm|ss|AM|PM|tt|(?<![A-Za-z])(?:am|pm|M|d|H|h|m|s|x)(?![A-Za-z])/g, function (t) { return "\u0000" + t + "\u0000"; });
+    return out.replace(/\u0000(\w+)\u0000/g, function (m0, t) { return map[t]; });
+  }
+  function formatNumber(v, pat) {
+    v = jsnum(v); var dec = 0, opt = false;
+    if (pat.indexOf(".") >= 0) { var fr = pat.split(".")[1]; dec = fr.length; opt = fr.indexOf("#") >= 0; }
+    var s = Math.abs(v).toFixed(dec), parts = s.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    s = parts.join(".");
+    if (opt && s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    return (v < 0 ? "-" : "") + s;
+  }
+  var BUILTINS = {
+    split: function (s, d) { return (s === undefined || s === null ? "" : tostr(s)).split(d); },
+    replace: function (s, a, b) { return tostr(s).split(tostr(a)).join(tostr(b)); },
+    len: function (x) { return x.length; },
+    arrayIndexOf: function (a, v) { for (var i = 0; i < a.length; i++) if (a[i] === v) return i; return -1; },
+    arrayPush: function (a, v) { a.push(v); },
+    obj: function () { var o = {}; for (var i = 0; i + 1 < arguments.length; i += 2) o[arguments[i]] = arguments[i + 1]; return o; },
+    array: function () { return Array.prototype.slice.call(arguments); },
+    JSONparse: function (s) { return JSON.parse(s); },
+    JSONstringify: function (o) { return JSON.stringify(o); },
+    isArray: function (v) { return Array.isArray(v); },
+    arrayJoin: function (a, d) { return (Array.isArray(a) ? a : [a]).map(tostr).join(d === undefined ? "," : d); },
+    test: function (c, a, b) { return truthy(c) ? a : b; },
+    formatNumber: formatNumber,
+    isNumber: function (v) { if (typeof v === "number") return true; if (typeof v === "string" && v.trim() !== "") return !isNaN(Number(v)); return false; },
+    abs: function (v) { return Math.abs(jsnum(v)); },
+    round: function (v) { return Math.floor(jsnum(v) + 0.5); },
+    mod: function (a, b) { return jsnum(a) % jsnum(b); },
+    cos: function (v) { return Math.cos(jsnum(v)); },
+    sin: function (v) { return Math.sin(jsnum(v)); },
+    dateToFormat: dateToFormat,
+    dateToFriendly: function (v) { return "Today " + dateToFormat(v, "h:mm AM"); },
+    indexOf: function (s, sub) { return tostr(s).indexOf(tostr(sub)); },
+    substr: function (s, a, n) { return tostr(s).substr(jsnum(a), jsnum(n)); },
+    now: function () { return new Date(); },
+    /* what a handler does on the device: Test mode shows or logs it through TPL.HOOK */
+    msgShowBasic: function (t, m) { api.HOOK.msg(tostr(t === undefined ? "" : t), tostr(m === undefined ? "" : m)); return ""; },
+    inappbrowser: function (u) { api.HOOK.log("Would open " + tostr(u)); return ""; },
+    wait: function () { return ""; },
+    goToTarget: function (n) { api.HOOK.log("Would go to target " + tostr(n)); return ""; },
+    encodeURIComponent: function (v) { return encodeURIComponent(tostr(v)); },
+    toLowerCase: function (v) { return tostr(v).toLowerCase(); }, toUpperCase: function (v) { return tostr(v).toUpperCase(); },
+    GPSStart: function () { return ""; }, GPSStop: function () { return ""; },
+    GPSPosition: function () { var p = api.HOOK.gps(); return { latitude: p.latitude, longitude: p.longitude, accuracy: p.accuracy }; },
+    dateDifference: function (unit, a, b) {
+      function dt(v) { if (v instanceof Date) return v; var s = tostr(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s); if (m) { var y = +m[3]; if (y < 100) y += y > (new Date().getFullYear() % 100) ? 1900 : 2000; return new Date(y, +m[1] - 1, +m[2]); } return /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + "T00:00:00") : new Date(s); }
+      var x = dt(a), y = b === undefined || b === "" ? new Date() : dt(b); if (isNaN(x) || isNaN(y)) return { years: "", months: "", days: "", hours: "", minutes: "", seconds: "" };
+      var lo = x < y ? x : y, hi = x < y ? y : x, yrs = hi.getFullYear() - lo.getFullYear(); if (hi.getMonth() < lo.getMonth() || (hi.getMonth() === lo.getMonth() && hi.getDate() < lo.getDate())) yrs--;
+      var mos = (hi.getFullYear() - lo.getFullYear()) * 12 + hi.getMonth() - lo.getMonth(); if (hi.getDate() < lo.getDate()) mos--;
+      var ms = hi - lo; return { years: yrs, months: mos, days: Math.floor(ms / 864e5), hours: Math.floor(ms / 36e5), minutes: Math.floor(ms / 6e4), seconds: Math.floor(ms / 1e3) };
+    },
+    latLongDistance: function (a1, o1, a2, o2) { var r = Math.PI / 180, x = jsnum(a1) * r, y = jsnum(a2) * r, dx = y - x, dy = (jsnum(o2) - jsnum(o1)) * r, h = Math.sin(dx / 2) * Math.sin(dx / 2) + Math.cos(x) * Math.cos(y) * Math.sin(dy / 2) * Math.sin(dy / 2); return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); },
+    msgShowConfirm: function (t, m) { api.HOOK.msg(tostr(t === undefined ? "" : t), tostr(m === undefined ? "" : m)); return "1"; },
+    msgShowThreeButton: function (t, m) { api.HOOK.msg(tostr(t === undefined ? "" : t), tostr(m === undefined ? "" : m)); return "1"; },
+    formatText: function (v, mask) { var d = tostr(v).replace(/\D/g, ""), k = 0, out = ""; mask = tostr(mask); if (!d) return tostr(v); for (var i = 0; i < mask.length; i++) { if (mask.charAt(i) === "_") { if (k >= d.length) break; out += d.charAt(k++); } else { if (k >= d.length && out) break; out += mask.charAt(i); } } return out + d.slice(k); }
+  };
+  /* calls that only work on the device; Test mode stops the handler there and says so */
+  ["ajaxSendRequest", "ajaxSendRequestFromServer", "ajaxGET", "imageAsBase64", "GPSAddress", "sendEmail", "printForm"].forEach(function (n) { BUILTINS[n] = function () { throw new Error(n + "() only runs on the device, so Test mode stopped this handler there."); }; });
+  var api = { Interp: Interp, tostr: tostr, BUILTINS: BUILTINS, HOOK: { msg: function () { }, log: function () { }, gps: function () { return { latitude: 41.8868, longitude: -87.6575, accuracy: 6 }; } } };
+  if (typeof module !== "undefined") module.exports = api; else root.TPL = api;
+})(this);
+
+/* Event-handler copy (made by mkasync.py from interp.js; do not edit): Small TPL interpreter for the subset used by the themed render library (preview and tests only). */
+(function (root) {
+  function Undef(m) { this.m = m; }
+  function Ret(v) { this.v = v; }
+  function Brk() { }
+  var TOK = /\s*(?:(\d+\.\d+|\d+)|("(?:\\.|[^"\\])*")|(@\w+|#{1,2}\w+|\^\w+|\$\w+|[A-Za-z_]\w*)|(!==|===|==|!=|>=|<=|&&|\|\||[-+*\/&(),.\[\]<>=:]))/y;
+  function tokenize(s) {
+    var out = [], i = 0;
+    while (i < s.length) {
+      if (!s.slice(i).trim()) break;
+      TOK.lastIndex = i; var m = TOK.exec(s);
+      if (!m) throw new Error("bad token at: " + s.slice(i));
+      i = TOK.lastIndex;
+      if (m[1] !== undefined) out.push(["num", parseFloat(m[1])]);
+      else if (m[2] !== undefined) out.push(["str", m[2].slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\")]);
+      else if (m[3] !== undefined) { if (m[3].indexOf("##") === 0) m[3] = m[3].slice(1); var lw = m[3].toLowerCase(); out.push(lw === "not" ? ["op", "!"] : lw === "and" ? ["op", "&&"] : lw === "or" ? ["op", "||"] : ["id", m[3]]); }
+      else out.push(["op", m[4] === "===" ? "==" : m[4] === ":" ? "," : m[4]]);
+    }
+    return out;
+  }
+  function jsnum(v) {
+    if (typeof v === "boolean") return v ? 1 : 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "string") { if (v.trim() === "") return 0; var n = Number(v); return n; }
+    return NaN;
+  }
+  function tostr(v) {
+    if (v === undefined || v === null) return "undefined";
+    if (typeof v === "number") { if (Number.isInteger(v)) return String(v); return String(Math.round(v * 1e10) / 1e10); }
+    if (v instanceof Date) return v.toISOString();
+    return String(v);
+  }
+  function add(a, b) {
+    var x = jsnum(a), y = jsnum(b);
+    var blank = function (z) { return typeof z === "string" && z.trim() === ""; };
+    if (!isNaN(x) && !isNaN(y) && !blank(a) && !blank(b) && !(a instanceof Date) && !(b instanceof Date)) return x + y;
+    return tostr(a) + tostr(b);
+  }
+  function truthy(v) { if (typeof v === "string") return v !== ""; if (typeof v === "number") return v !== 0 && !isNaN(v); return !!v; }
+  function looseeq(a, b) { if (a instanceof Date || b instanceof Date) return a === b; return a == b; }
+
+  function Interp(src, G, H) {
+    this.G = G; this.H = H || {}; this.funcs = {}; this.steps = 0; this.t0 = Date.now(); this.depth = 0; var cur = null, lines = src.replace(/\r\n/g, "\n").split("\n");
+    for (var k = 0; k < lines.length; k++) {
+      var s = lines[k].trim();
+      if (s.indexOf("FUNCTION ") === 0) { cur = (/^FUNCTION\s+(@?\w+)/.exec(s) || [0, s.split(/\s+/)[1]])[1]; this.funcs[cur] = []; }
+      else if (s === "ENDFUNCTION") cur = null;
+      /* event handlers (ON *LOAD, ON *changed_X, ON *button_X, ON *editor_X ...) so the preview and Test mode can run them */
+      else if (cur === null && /^ON\s+\*\S+\s*$/i.test(s)) { cur = s.replace(/^ON\s+/i, "").trim(); if (/^\*LOAD$/i.test(cur)) cur = "*LOAD"; this.funcs[cur] = this.funcs[cur] || []; }
+      else if (cur !== null && cur.charAt(0) === "*" && /^ENDON\b/i.test(s)) cur = null;
+      else if (cur !== null) this.funcs[cur].push(s);
+    }
+    this.cache = {};
+  }
+  var P = Interp.prototype;
+  P.parse = function (s) {
+    if (this.cache[s]) return this.cache[s];
+    this.t = tokenize(s); this.p = 0; var e = this.pOr();
+    if (this.p !== this.t.length) throw new Error("trailing tokens in " + s);
+    this.cache[s] = e; return e;
+  };
+  P.peek = function () { return this.t[this.p] || [null, null]; };
+  P.isop = function (v) { var k = this.peek(); return k[0] === "op" && k[1] === v; };
+  P.eat = function (v) { var tk = this.t[this.p]; if (v !== undefined && (!tk || tk[1] !== v)) throw new Error("expected " + v); this.p++; return tk; };
+  P.bin = function (sub, ops) {
+    var l = sub.call(this);
+    while (this.peek()[0] === "op" && ops.indexOf(this.peek()[1]) >= 0) { var op = this.eat()[1]; l = ["bin", op, l, sub.call(this)]; }
+    return l;
+  };
+  P.pOr = function () { return this.bin(this.pAnd, ["||"]); };
+  P.pAnd = function () { return this.bin(this.pCmp, ["&&"]); };
+  P.pCmp = function () { return this.bin(this.pCat, ["==", "!=", "!==", ">=", "<=", ">", "<"]); };
+  P.pCat = function () { return this.bin(this.pAdd, ["&"]); };
+  P.pAdd = function () { return this.bin(this.pMul, ["+", "-"]); };
+  P.pMul = function () { return this.bin(this.pUn, ["*", "/"]); };
+  P.pUn = function () { if (this.isop("!")) { this.eat(); return ["not", this.pCmp()]; } if (this.isop("-")) { this.eat(); return ["neg", this.pUn()]; } return this.pPost(); };
+  P.pPost = function () {
+    var e = this.pPrim();
+    for (;;) {
+      if (this.isop(".")) { this.eat(); e = ["mem", e, this.eat()[1]]; }
+      else if (this.isop("[")) { this.eat(); var i = this.pOr(); this.eat("]"); e = ["idx", e, i]; }
+      else return e;
+    }
+  };
+  P.pPrim = function () {
+    var tk = this.eat(), k = tk[0], v = tk[1];
+    if (k === "num" || k === "str") return ["lit", v];
+    if (k === "op" && v === "(") { var e = this.pOr(); this.eat(")"); return e; }
+    if (k === "id") {
+      if (this.isop("(")) {
+        this.eat(); var args = [];
+        if (!this.isop(")")) { args.push(this.pOr()); while (this.isop(",")) { this.eat(); args.push(this.pOr()); } }
+        this.eat(")"); return ["call", v, args];
+      }
+      return ["var", v];
+    }
+    throw new Error("unexpected token " + v);
+  };
+  P.ev = async function (e, L) {
+    switch (e[0]) {
+      case "lit": return e[1];
+      case "var":
+        var n = e[1];
+        if (n[0] === "#") { var g = this.G[n.slice(1)]; return g === undefined ? "" : g; }
+        if (n in L) return L[n];
+        if (n[0] === "^") return n in this.H ? this.H[n] : "";
+        if (n === "$renderapp") return "filler";
+        if (n === "$userdisplayname" || n === "$accountdisplayname") return api.HOOK.user ? api.HOOK.user() : "Preview User";
+        throw new Undef("undefined variable " + n);
+      case "neg": return -jsnum((await this.ev(e[1], L)));
+      case "not": return !truthy((await this.ev(e[1], L)));
+      case "mem":
+        var o = (await this.ev(e[1], L));
+        if (o && typeof o === "object") return Object.prototype.hasOwnProperty.call(o, e[2]) ? o[e[2]] : undefined;
+        throw new Undef(e[2]);
+      case "idx":
+        var o2 = (await this.ev(e[1], L)), i = (await this.ev(e[2], L));
+        if (Array.isArray(o2)) { i = Math.trunc(jsnum(i)); return i >= 0 && i < o2.length ? o2[i] : undefined; }
+        if (o2 && typeof o2 === "object") return o2[i];
+        throw new Undef("idx");
+      case "bin":
+        var op = e[1];
+        if (op === "&&") return truthy((await this.ev(e[2], L))) && truthy((await this.ev(e[3], L)));
+        if (op === "||") return truthy((await this.ev(e[2], L))) || truthy((await this.ev(e[3], L)));
+        var a = (await this.ev(e[2], L)), b = (await this.ev(e[3], L));
+        switch (op) {
+          case "&": return tostr(a) + tostr(b);
+          case "+": return add(a, b);
+          case "-": return jsnum(a) - jsnum(b);
+          case "*": return jsnum(a) * jsnum(b);
+          case "/": return jsnum(a) / jsnum(b);
+          case "==": return looseeq(a, b);
+          case "!=": return !looseeq(a, b);
+          case "!==": return a !== b;
+        }
+        var x = a, y = b;
+        if (!(typeof a === "string" && typeof b === "string")) { x = jsnum(a); y = jsnum(b); }
+        return op === ">=" ? x >= y : op === "<=" ? x <= y : op === ">" ? x > y : x < y;
+      case "call": return (await this.call(e[1], e[2], L));
+    }
+    throw new Error("bad node");
+  };
+  P.call = async function (name, argx, L) {
+    if (name === "isDefined") { try { var v = (await this.ev(argx[0], L)); return v !== undefined && v !== null; } catch (er) { if (er instanceof Undef) return false; throw er; } }
+    var self = this, a = []; for (var ai = 0; ai < argx.length; ai++) a.push((await self.ev(argx[ai], L)));
+    if (name[0] === "@") return (await this.run(name, a));
+    if (name === "args") { var ix = jsnum(a[0]) - 1; return ix < L.__args.length ? L.__args[ix] : ""; }
+    var f = BUILTINS[name];
+    if (!f) throw new Error("unknown function " + name);
+    var rv = f.apply(null, a); if (rv && typeof rv.then === "function") { rv = await rv; this.t0 = Date.now(); } return rv;
+  };
+  P.run = async function (name, args) {
+    var body = this.funcs[name];
+    if (!body) throw new Error("no function " + name);
+    var L = { __args: args };
+    if (!this.depth) { this.steps = 0; this.t0 = Date.now(); }
+    if ((this.depth = (this.depth || 0) + 1) > 200) { this.depth--; throw new Error("too many nested calls in " + name); }
+    try { (await this.block(body, 0, body.length, L)); } catch (r) { if (r instanceof Ret) return r.v; throw r; } finally { this.depth--; }
+    return "";
+  };
+  P.expr = async function (s, L) { return (await this.ev(this.parse(s), L)); };
+  function first(s) { if (!s) return ""; if (/^END\s+IF\b/i.test(s)) return "ENDIF"; if (/^(END\s*FOR|NEXT)\b/i.test(s)) return "ENDFOR"; if (/^EXIT\s*FOR\b/i.test(s)) return "EXITFOR"; if (/^ELSE\s+IF\b/i.test(s)) return "ELSEIF"; return s.split(/\s+/)[0].toUpperCase(); }
+  P.block = async function (body, i, j, L) {
+    while (i < j) {
+      var s = body[i];
+      /* Guard: never let a preview lock the page (endless loop, huge FOR range) */
+      if (++this.steps > 300000 || ((this.steps & 1023) === 0 && Date.now() - this.t0 > 2000)) throw new Error("stopped: this TPL ran too long (a loop that never ends?)");
+      if (s === "" || s[0] === "'") { i++; continue; }
+      var u = first(s);
+      if (u === "IF") {
+        var branches = [], depth = 0, cond = s.slice(2).trim(), k = i + 1, seg = i + 1;
+        for (;;) {
+          if (k >= j) throw new Error("IF without ENDIF: " + s);
+          var w = first(body[k]);
+          if (w === "IF") depth++;
+          else if (w === "ENDIF") { if (depth === 0) { branches.push([cond, seg, k]); break; } depth--; }
+          else if (depth === 0 && (w === "ELSEIF" || w === "ELSE")) { branches.push([cond, seg, k]); cond = w === "ELSEIF" ? body[k].slice(6).trim() : null; seg = k + 1; }
+          k++;
+        }
+        for (var bI = 0; bI < branches.length; bI++) {
+          var br = branches[bI];
+          if (br[0] === null || truthy((await this.expr(br[0], L)))) { (await this.block(body, br[1], br[2], L)); break; }
+        }
+        i = k + 1; continue;
+      }
+      if (u === "FOR") {
+        var m = /^FOR\s+(\w+)\s*=\s*(.+?)\s+TO\s+(.+)$/i.exec(s), d2 = 0, k2 = i + 1;
+        for (;;) { if (k2 >= j) throw new Error("FOR without ENDFOR: " + s); var w2 = first(body[k2]); if (w2 === "FOR") d2++; else if (w2 === "ENDFOR") { if (d2 === 0) break; d2--; } k2++; }
+        if (!m) throw new Error("cannot read FOR line: " + s);
+        var lo = jsnum((await this.expr(m[2], L))), hi = jsnum((await this.expr(m[3], L)));
+        if (hi - lo > 100000) throw new Error("FOR loop too long (" + lo + " to " + hi + ")");
+        for (var v = lo; v <= hi; v++) { L[m[1]] = v; try { (await this.block(body, i + 1, k2, L)); } catch (bx) { if (bx instanceof Brk) break; throw bx; } }
+        i = k2 + 1; continue;
+      }
+      if (u === "EXITFOR") throw new Brk();
+      if (/^return\b/i.test(s)) { var rest = s.slice(6).trim(); throw new Ret(rest ? (await this.expr(rest, L)) : ""); }
+      if (s.indexOf("##") === 0) s = s.slice(1);
+      var ca = /^([#\w][\w]*(?:\.\w+)*)\s*([&+\-*\/])=\s*(.*)$/.exec(s);
+      if (ca) { s = ca[1] + " = " + ca[1] + " " + ca[2] + " (" + ca[3] + ")"; }
+      var ix = /^(\w+)\[(.+)\]\s*=(?!=)\s*(.*)$/.exec(s);
+      if (ix && ix[1] in L) { L[ix[1]][(await this.expr(ix[2], L))] = (await this.expr(ix[3], L)); i++; continue; }
+      /* #Group[n].Field = value: a row that isn't there yet is made, as in Transform */
+      var gx = /^#(\w+)\[([^\]]+)\]\.(\w+)\s*=(?!=)\s*(.*)$/.exec(s);
+      if (gx) {
+        var gi = jsnum((await this.expr(gx[2], L))), gv = (await this.expr(gx[4], L)), ga = this.G[gx[1]];
+        if (!Array.isArray(ga)) ga = this.G[gx[1]] = [];
+        if (!(gi >= 0 && gi < 2000)) throw new Error("bad row number in " + s);
+        while (ga.length <= gi) ga.push({});
+        ga[gi][gx[3]] = gv; i++; continue;
+      }
+      var am = /^([#^\w][\w]*(?:\.\w+)*)\s*=(?!=)\s*(.*)$/.exec(s);
+      if (am) {
+        var val = (await this.expr(am[2], L)), lhs = am[1];
+        if (lhs[0] === "#") this.G[lhs.slice(1)] = val;
+        else if (lhs[0] === "^" && lhs.indexOf(".") < 0) this.H[lhs] = val;
+        else if (lhs.indexOf(".") >= 0) { var parts = lhs.split("."), o = L[parts[0]]; for (var q = 1; q < parts.length - 1; q++) o = o[parts[q]]; o[parts[parts.length - 1]] = val; }
+        else L[lhs] = val;
+        i++; continue;
+      }
+      if (/^@?\w+\(.*\)$/.test(s)) { (await this.expr(s, L)); i++; continue; }
+      if (/^@\w+$/.test(s)) { (await this.run(s, [])); i++; continue; }
+      throw new Error("cannot run line: " + s);
+    }
+  };
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dateToFormat(v, f) {
+    if (v === undefined || v === null || String(v).trim() === "") return "";
+    var d = v instanceof Date ? v : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(String(v) + "T00:00:00") : new Date(v);
+    if (isNaN(d)) throw new Error("bad date");
+    var h12 = d.getHours() % 12 || 12, ap = d.getHours() < 12 ? "AM" : "PM";
+    var MN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    var map = { yyyy: String(d.getFullYear()), yy: String(d.getFullYear()).slice(2), MMMM: MN[d.getMonth()], MMM: MN[d.getMonth()].slice(0, 3), Month: MN[d.getMonth()], Mon: MN[d.getMonth()].slice(0, 3),
+      MM: pad(d.getMonth() + 1), M: String(d.getMonth() + 1), dd: pad(d.getDate()), d: String(d.getDate()),
+      HH: pad(d.getHours()), H: String(d.getHours()), hh: pad(h12), h: String(h12), mm: pad(d.getMinutes()), m: String(d.getMinutes()),
+      ss: pad(d.getSeconds()), s: String(d.getSeconds()), AM: ap, PM: ap, tt: ap, am: ap.toLowerCase(), pm: ap.toLowerCase(),
+      Wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()], x: String(d.getDate()) };
+    // Multi-letter tokens anywhere; single letters only when they stand alone (so words in the format aren't mangled)
+    var out = f.replace(/Wd(?![a-z])|Month|Mon(?![a-z])|yyyy|yy|MMMM|MMM|MM|dd|HH|hh|mm|ss|AM|PM|tt|(?<![A-Za-z])(?:am|pm|M|d|H|h|m|s|x)(?![A-Za-z])/g, function (t) { return "\u0000" + t + "\u0000"; });
+    return out.replace(/\u0000(\w+)\u0000/g, function (m0, t) { return map[t]; });
+  }
+  function formatNumber(v, pat) {
+    v = jsnum(v); var dec = 0, opt = false;
+    if (pat.indexOf(".") >= 0) { var fr = pat.split(".")[1]; dec = fr.length; opt = fr.indexOf("#") >= 0; }
+    var s = Math.abs(v).toFixed(dec), parts = s.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    s = parts.join(".");
+    if (opt && s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    return (v < 0 ? "-" : "") + s;
+  }
+  var BUILTINS = {
+    split: function (s, d) { return (s === undefined || s === null ? "" : tostr(s)).split(d); },
+    replace: function (s, a, b) { return tostr(s).split(tostr(a)).join(tostr(b)); },
+    len: function (x) { return x.length; },
+    arrayIndexOf: function (a, v) { for (var i = 0; i < a.length; i++) if (a[i] === v) return i; return -1; },
+    arrayPush: function (a, v) { a.push(v); },
+    obj: function () { var o = {}; for (var i = 0; i + 1 < arguments.length; i += 2) o[arguments[i]] = arguments[i + 1]; return o; },
+    array: function () { return Array.prototype.slice.call(arguments); },
+    JSONparse: function (s) { return JSON.parse(s); },
+    JSONstringify: function (o) { return JSON.stringify(o); },
+    isArray: function (v) { return Array.isArray(v); },
+    arrayJoin: function (a, d) { return (Array.isArray(a) ? a : [a]).map(tostr).join(d === undefined ? "," : d); },
+    test: function (c, a, b) { return truthy(c) ? a : b; },
+    formatNumber: formatNumber,
+    isNumber: function (v) { if (typeof v === "number") return true; if (typeof v === "string" && v.trim() !== "") return !isNaN(Number(v)); return false; },
+    abs: function (v) { return Math.abs(jsnum(v)); },
+    round: function (v) { return Math.floor(jsnum(v) + 0.5); },
+    mod: function (a, b) { return jsnum(a) % jsnum(b); },
+    cos: function (v) { return Math.cos(jsnum(v)); },
+    sin: function (v) { return Math.sin(jsnum(v)); },
+    dateToFormat: dateToFormat,
+    dateToFriendly: function (v) { return "Today " + dateToFormat(v, "h:mm AM"); },
+    indexOf: function (s, sub) { return tostr(s).indexOf(tostr(sub)); },
+    substr: function (s, a, n) { return tostr(s).substr(jsnum(a), jsnum(n)); },
+    now: function () { return new Date(); },
+    /* what a handler does on the device: Test mode shows or logs it through TPL.HOOK */
+    msgShowBasic: function (t, m) { api.HOOK.msg(tostr(t === undefined ? "" : t), tostr(m === undefined ? "" : m)); return ""; },
+    inappbrowser: function (u) { api.HOOK.log("Would open " + tostr(u)); return ""; },
+    wait: function () { return ""; },
+    goToTarget: function (n) { api.HOOK.log("Would go to target " + tostr(n)); return ""; },
+    encodeURIComponent: function (v) { return encodeURIComponent(tostr(v)); },
+    toLowerCase: function (v) { return tostr(v).toLowerCase(); }, toUpperCase: function (v) { return tostr(v).toUpperCase(); },
+    GPSStart: function () { return ""; }, GPSStop: function () { return ""; },
+    GPSPosition: function () { var p = api.HOOK.gps(); return { latitude: p.latitude, longitude: p.longitude, accuracy: p.accuracy }; },
+    dateDifference: function (unit, a, b) {
+      function dt(v) { if (v instanceof Date) return v; var s = tostr(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s); if (m) { var y = +m[3]; if (y < 100) y += y > (new Date().getFullYear() % 100) ? 1900 : 2000; return new Date(y, +m[1] - 1, +m[2]); } return /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + "T00:00:00") : new Date(s); }
+      var x = dt(a), y = b === undefined || b === "" ? new Date() : dt(b); if (isNaN(x) || isNaN(y)) return { years: "", months: "", days: "", hours: "", minutes: "", seconds: "" };
+      var lo = x < y ? x : y, hi = x < y ? y : x, yrs = hi.getFullYear() - lo.getFullYear(); if (hi.getMonth() < lo.getMonth() || (hi.getMonth() === lo.getMonth() && hi.getDate() < lo.getDate())) yrs--;
+      var mos = (hi.getFullYear() - lo.getFullYear()) * 12 + hi.getMonth() - lo.getMonth(); if (hi.getDate() < lo.getDate()) mos--;
+      var ms = hi - lo; return { years: yrs, months: mos, days: Math.floor(ms / 864e5), hours: Math.floor(ms / 36e5), minutes: Math.floor(ms / 6e4), seconds: Math.floor(ms / 1e3) };
+    },
+    latLongDistance: function (a1, o1, a2, o2) { var r = Math.PI / 180, x = jsnum(a1) * r, y = jsnum(a2) * r, dx = y - x, dy = (jsnum(o2) - jsnum(o1)) * r, h = Math.sin(dx / 2) * Math.sin(dx / 2) + Math.cos(x) * Math.cos(y) * Math.sin(dy / 2) * Math.sin(dy / 2); return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); },
+    msgShowConfirm: function (t, m) { api.HOOK.msg(tostr(t === undefined ? "" : t), tostr(m === undefined ? "" : m)); return "1"; },
+    msgShowThreeButton: function (t, m) { api.HOOK.msg(tostr(t === undefined ? "" : t), tostr(m === undefined ? "" : m)); return "1"; },
+    formatText: function (v, mask) { var d = tostr(v).replace(/\D/g, ""), k = 0, out = ""; mask = tostr(mask); if (!d) return tostr(v); for (var i = 0; i < mask.length; i++) { if (mask.charAt(i) === "_") { if (k >= d.length) break; out += d.charAt(k++); } else { if (k >= d.length && out) break; out += mask.charAt(i); } } return out + d.slice(k); }
+  };
+  /* calls that only work on the device; Test mode stops the handler there and says so */
+  ["ajaxSendRequest", "ajaxSendRequestFromServer", "ajaxGET", "imageAsBase64", "GPSAddress", "sendEmail", "printForm"].forEach(function (n) { BUILTINS[n] = function () { throw new Error(n + "() only runs on the device, so Test mode stopped this handler there."); }; });
+  var api = { Interp: Interp, tostr: tostr, BUILTINS: BUILTINS, HOOK: { msg: function () { }, log: function () { }, gps: function () { return { latitude: 41.8868, longitude: -87.6575, accuracy: 6 }; } } };
+  if (typeof module !== "undefined") module.exports = api; else root.TPLA = api;
+})(this);
+
+/* ============================================================
+   Transform App Builder: PWA runtime. Runs a Transform form (cmds + TPL) as an installable web app.
+   It draws the form with the same rules as the builder's preview, runs the TPL render functions with
+   the preview's interpreter (TPL) and the ON event handlers with its awaiting copy (TPLA), keeps records
+   on the device and sends them to the back end set in the builder.
+   ============================================================ */
+var TABRT = (function () {
+  "use strict";
+  var W = typeof window !== "undefined" ? window : {};
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function clone(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function isoNow() { return new Date().toISOString(); }
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- the app's own words ---------- */
+  var WORDS = { es: { "New record": "Nuevo registro", "Drafts": "Borradores", "Waiting to send": "Por enviar", "Sent": "Enviados", "Save draft": "Guardar borrador", "Submit": "Enviar", "Back": "Volver", "Online": "En linea", "Offline": "Sin conexion", "Send now": "Enviar ahora", "Your name": "Su nombre", "Change": "Cambiar", "Saved": "Guardado", "Fix these first": "Corrija esto primero", "Required": "Obligatorio", "Add row": "Agregar fila", "Remove row": "Quitar fila", "Row": "Fila", "OK": "Aceptar", "Cancel": "Cancelar", "Clear": "Borrar", "Done": "Listo", "Take a photo": "Tomar foto", "Sign here": "Firme aqui", "Record": "Grabar", "Stop": "Detener", "Get location": "Obtener ubicacion", "Scan": "Escanear", "Type it instead": "Escribirlo", "Nothing here yet.": "Nada aun.", "Delete": "Borrar", "Download my records": "Descargar mis registros", "Copy to a new record": "Copiar a un registro nuevo", "Read only: this record was sent.": "Solo lectura: este registro se envio.", "Tap to type": "Toque para escribir", "Select...": "Seleccione...", "Pick a date": "Elija una fecha", "Leave this record? It is saved as a draft.": "Salir del registro? Se guarda como borrador.", "Delete this draft?": "Borrar este borrador?", "Download as a spreadsheet (CSV)": "Descargar como hoja de calculo (CSV)", "Sent. Thank you.": "Enviado. Gracias.", "Waiting for a signal to send.": "Esperando senal para enviar.", "Back to my records": "Volver a mis registros", "Start another": "Iniciar otro", "Home": "Inicio" },
+    fr: { "New record": "Nouvelle fiche", "Drafts": "Brouillons", "Waiting to send": "En attente d'envoi", "Sent": "Envoyes", "Save draft": "Enregistrer le brouillon", "Submit": "Envoyer", "Back": "Retour", "Online": "En ligne", "Offline": "Hors ligne", "Send now": "Envoyer maintenant", "Your name": "Votre nom", "Change": "Changer", "Saved": "Enregistre", "Fix these first": "Corrigez d'abord ceci", "Required": "Obligatoire", "Add row": "Ajouter une ligne", "Remove row": "Supprimer la ligne", "Row": "Ligne", "OK": "OK", "Cancel": "Annuler", "Clear": "Effacer", "Done": "Termine", "Take a photo": "Prendre une photo", "Sign here": "Signez ici", "Record": "Enregistrer", "Stop": "Arreter", "Get location": "Obtenir la position", "Scan": "Scanner", "Type it instead": "Le taper", "Nothing here yet.": "Rien pour le moment.", "Delete": "Supprimer", "Download my records": "Telecharger mes fiches", "Copy to a new record": "Copier dans une nouvelle fiche", "Read only: this record was sent.": "Lecture seule : cette fiche a ete envoyee.", "Tap to type": "Touchez pour ecrire", "Select...": "Choisir...", "Pick a date": "Choisir une date", "Leave this record? It is saved as a draft.": "Quitter la fiche ? Elle est enregistree comme brouillon.", "Delete this draft?": "Supprimer ce brouillon ?", "Download as a spreadsheet (CSV)": "Telecharger en tableur (CSV)", "Sent. Thank you.": "Envoye. Merci.", "Waiting for a signal to send.": "En attente de reseau pour envoyer.", "Back to my records": "Retour a mes fiches", "Start another": "En commencer une autre", "Home": "Accueil" } };
+  Object.assign(WORDS.es, { "Opening the form...": "Abriendo el formulario...", "This link has expired. Ask the sender for a new one.": "Este enlace ya vencio. Pida uno nuevo a quien lo envio.", "This form was already sent. Each link works once.": "Este formulario ya se envio. Cada enlace funciona una vez.", "The sender cancelled this form.": "Quien lo envio cancelo este formulario.", "This link isn't valid. Check that you opened the whole address.": "Este enlace no es valido. Revise que abrio la direccion completa.", "The form couldn't be opened. Check the connection and open the link again.": "No se pudo abrir el formulario. Revise la conexion y abra el enlace otra vez.", "Email me a copy of my answers": "Enviarme una copia de mis respuestas", "Fill in another": "Llenar otro", "Not sent": "No enviado", "Check the connection and try again.": "Revise la conexion e intente otra vez." });
+  Object.assign(WORDS.fr, { "Opening the form...": "Ouverture du formulaire...", "This link has expired. Ask the sender for a new one.": "Ce lien a expire. Demandez-en un nouveau a l'expediteur.", "This form was already sent. Each link works once.": "Ce formulaire a deja ete envoye. Chaque lien ne sert qu'une fois.", "The sender cancelled this form.": "L'expediteur a annule ce formulaire.", "This link isn't valid. Check that you opened the whole address.": "Ce lien n'est pas valide. Verifiez que l'adresse est complete.", "The form couldn't be opened. Check the connection and open the link again.": "Le formulaire n'a pas pu s'ouvrir. Verifiez la connexion et rouvrez le lien.", "Email me a copy of my answers": "M'envoyer une copie de mes reponses", "Fill in another": "En remplir un autre", "Not sent": "Non envoye", "Check the connection and try again.": "Verifiez la connexion et reessayez." });
+  Object.assign(WORDS.es, { "Looking for matches...": "Buscando...", "Keep typing: add the street name.": "Siga escribiendo: agregue la calle.", "No match yet. Add the city, or keep what you typed.": "Sin resultados. Agregue la ciudad, o deje lo que escribio.", "No signal, so no matches. Type the whole address.": "Sin conexion, no hay resultados. Escriba la direccion completa.", "The address search didn't answer. Keep typing, or type the whole address.": "La busqueda no respondio. Siga escribiendo, o escriba la direccion completa.", "The address search is busy. Type the whole address, or try again in a minute.": "La busqueda esta ocupada. Escriba la direccion completa, o intente en un minuto.", "Now type the house number in front.": "Ahora escriba el numero de la casa delante.", "That number isn't on the map": "Ese numero no esta en el mapa", "Street only": "Solo la calle", "matches": "resultados", "match": "resultado", "Addresses from OpenStreetMap contributors": "Direcciones de los colaboradores de OpenStreetMap", "Matching addresses": "Direcciones que coinciden" });
+  Object.assign(WORDS.fr, { "Looking for matches...": "Recherche...", "Keep typing: add the street name.": "Continuez : ajoutez le nom de la rue.", "No match yet. Add the city, or keep what you typed.": "Aucun resultat. Ajoutez la ville, ou gardez votre texte.", "No signal, so no matches. Type the whole address.": "Pas de reseau, donc aucun resultat. Tapez l'adresse complete.", "The address search didn't answer. Keep typing, or type the whole address.": "La recherche n'a pas repondu. Continuez, ou tapez l'adresse complete.", "The address search is busy. Type the whole address, or try again in a minute.": "La recherche est occupee. Tapez l'adresse complete, ou reessayez dans une minute.", "Now type the house number in front.": "Tapez maintenant le numero devant.", "That number isn't on the map": "Ce numero n'est pas sur la carte", "Street only": "Rue seulement", "matches": "resultats", "match": "resultat", "Addresses from OpenStreetMap contributors": "Adresses des contributeurs d'OpenStreetMap", "Matching addresses": "Adresses correspondantes" });
+  function tr(I, s) { var l = I && I.lang || "en", d = WORDS[l] || WORDS[String(l).split("-")[0]]; return d && d[s] || s; }
+
+  /* ---------- records kept on the device (IndexedDB, or this browser's storage when it has none) ---------- */
+  function Store(ns, memory) {
+    var db = null, MEM = {}, LS = "tabapp-" + ns + "-recs", ready;
+    function lsGet() { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch (e) { return MEM; } }
+    function lsPut(o) { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { MEM = o; } }
+    if (!memory && typeof indexedDB !== "undefined") ready = new Promise(function (res) {
+      try { var r = indexedDB.open("tabapp-" + ns, 1); r.onupgradeneeded = function () { r.result.createObjectStore("recs", { keyPath: "id" }); }; r.onsuccess = function () { db = r.result; res(); }; r.onerror = function () { res(); }; r.onblocked = function () { res(); }; } catch (e) { res(); }
+    }); else ready = Promise.resolve();
+    function req(mode, fn) { return new Promise(function (res, rej) { try { var t = db.transaction("recs", mode), s = t.objectStore("recs"), out = fn(s); t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out && out.list); }; t.onerror = function () { rej(t.error); }; } catch (e) { rej(e); } }); }
+    return {
+      all: function () { return ready.then(function () { if (memory) return Object.keys(MEM).map(function (k) { return clone(MEM[k]); }); if (!db) { var o = lsGet(); return Object.keys(o).map(function (k) { return o[k]; }); } return req("readonly", function (s) { var box = { list: [] }, c = s.openCursor(); c.onsuccess = function (e) { var cur = e.target.result; if (cur) { box.list.push(cur.value); cur.continue(); } }; return box; }); }); },
+      put: function (r) { r = clone(r); return ready.then(function () { if (memory) { MEM[r.id] = r; return r; } if (!db) { var o = lsGet(); o[r.id] = r; lsPut(o); return r; } return req("readwrite", function (s) { s.put(r); }).then(function () { return r; }); }); },
+      get: function (id) { return ready.then(function () { if (memory) return clone(MEM[id]); if (!db) return lsGet()[id]; return req("readonly", function (s) { return s.get(id); }); }); },
+      del: function (id) { return ready.then(function () { if (memory) { delete MEM[id]; return; } if (!db) { var o = lsGet(); delete o[id]; lsPut(o); return; } return req("readwrite", function (s) { s.delete(id); }); }); }
+    };
+  }
+
+  /* ---------- back ends: where a submitted record goes ---------- */
+  function postJSON(url, body, headers, noCors, plain) {
+    if (typeof fetch === "undefined") return Promise.reject(new Error("This browser can't send"));
+    return fetch(url, { method: "POST", mode: noCors ? "no-cors" : "cors", headers: Object.assign({ "Content-Type": noCors || plain ? "text/plain;charset=utf-8" : "application/json" }, headers || {}), body: JSON.stringify(body) })
+      .then(function (r) { if (noCors || r.ok) return r; var er = new Error("The server answered " + r.status + "."); er.status = r.status; throw er; });
+  }
+  function payload(rec, A) { return { id: rec.id, app: A.cfg.id, appName: A.cfg.name, version: A.cfg.version || 1, formid: A.form.formid, status: rec.status || "", created: rec.created, updated: rec.updated, sent: rec.sent, user: rec.user || "", title: rec.title || "", data: rec.data }; }
+  var BACKENDS = {
+    practice: { name: "Practice (pretend send)", send: function () { return new Promise(function (r) { setTimeout(function () { r({ note: "Pretend-sent." }); }, 300); }); } },
+    device: { name: "This device only", send: function () { return Promise.resolve({ note: "Kept on this device." }); } },
+    webhook: { name: "Webhook", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url) return Promise.reject(new Error("No webhook address is set.")); return postJSON(b.url, payload(rec, A)); } },
+    supabase: { name: "Supabase", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url || !b.publicKey) return Promise.reject(new Error("The Supabase address or public key isn't set."));
+      var p = payload(rec, A);
+      return postJSON(b.url.replace(/\/$/, "") + "/rest/v1/" + encodeURIComponent(b.table || "records"), { id: p.id, app: p.app, formid: p.formid, version: p.version, status: p.status, created: p.created, sent: p.sent, user_name: p.user, title: p.title, data: p.data },
+        /* a publishable key goes in the apikey header only; the older anon key is a sign-in token and goes in both */
+        Object.assign({ apikey: b.publicKey, Prefer: "return=minimal" }, /^sb_/.test(b.publicKey) ? {} : { Authorization: "Bearer " + b.publicKey })).catch(function (e) { /* 409: this record is already in the table, from an earlier try */ if (e && e.status === 409) return null; throw e; }); } },
+    sheets: { name: "Google Sheets (Apps Script)", send: function (rec, A) { var b = A.cfg.backend || {}; if (!b.url) return Promise.reject(new Error("No Apps Script address is set.")); return postJSON(b.url, payload(rec, A), null, true); } }
+  };
+
+  /* ---------- the form as a tree (same rules as the preview) ---------- */
+  var PAIRS = { pageStart: "pageEnd", sectionStart: "sectionEnd", dataGroupStart: "dataGroupEnd", "if": "endif" };
+  var ENDS = { pageEnd: "pageStart", sectionEnd: "sectionStart", dataGroupEnd: "dataGroupStart", endif: "if" };
+  function tree(cm) {
+    var root = { kids: [] }, stack = [root];
+    cm.forEach(function (c, i) {
+      if (!c || !c.cmd) return;
+      if (ENDS[c.cmd]) { for (var j = stack.length - 1; j > 0; j--) if (stack[j].c.cmd === ENDS[c.cmd]) { stack.length = j; break; } return; }
+      var top = stack[stack.length - 1], n = { c: c, ci: i, kids: [], up: top }; top.kids.push(n);
+      if (PAIRS[c.cmd]) stack.push(n);
+    });
+    return root;
+  }
+  var SIZES = ["S", "M", "L", "XL"];
+  function layoutFor(c, size) { var L = c && c.layout; if (!L) return {}; var k = SIZES.indexOf(size); for (var i = k; i >= 0; i--) if (L[SIZES[i]]) return L[SIZES[i]]; return L.S || {}; }
+  function sizeNow() { var w = W.innerWidth || 375; return w < 400 ? "S" : w < 600 ? "M" : w < 900 ? "L" : "XL"; }
+  function plain(t, lang) { return String(resolve(t, { UserLanguage: lang || "en" }, null)).replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim(); }
+  function codePart(s) { var q = false; for (var i = 0; i < s.length; i++) { var ch = s[i]; if (ch === '"' && s[i - 1] !== "\\") q = !q; else if (ch === "'" && !q) return s.slice(0, i); } return s; }
+  function stripComments(src) { return String(src || "").split(/\r?\n/).map(function (l) { var t = l.trim(); if (/^FUNCTION\b/i.test(t) || t[0] === "'") return l; var c = codePart(l); return c.length < l.length ? c.replace(/\s+$/, "") : l; }).join("\n"); }
+
+  /* {*if} templating and {#Field} values, as Transform does in labels and html */
+  function resolve(text, G, it) {
+    if (text === undefined || text === null) return "";
+    function test(cond) { var m = /#(\w+)\s*==\s*"([^"]*)"/.exec(cond); if (m) return String(G[m[1]] === undefined ? "" : G[m[1]]) === m[2]; m = /#(\w+)\s*!=\s*"([^"]*)"/.exec(cond); return m ? String(G[m[1]] === undefined ? "" : G[m[1]]) !== m[2] : false; }
+    var out = String(text), was;
+    do { was = out; out = out.replace(/\{\*if ([^}]*)\}((?:(?!\{\*if )[\s\S])*?)\{\*endif\}/g, function (m, cond, body) {
+      var parts = body.split(/\{\*(elseif [^}]*|else)\}/), conds = [cond], segs = [parts[0]];
+      for (var i = 1; i < parts.length; i += 2) { conds.push(parts[i] === "else" ? null : parts[i].slice(7)); segs.push(parts[i + 1]); }
+      for (var k = 0; k < conds.length; k++) { if (conds[k] === null || test(conds[k])) return segs[k]; }
+      return "";
+    }); } while (out !== was && out.indexOf("{*if ") >= 0);
+    out = out.replace(/\{#?([A-Za-z][A-Za-z0-9]*)\}/g, function (m, f) { return G[f] === undefined ? m : String(G[f]); });
+    var keep = [];
+    out = out.replace(/<style[\s\S]*?<\/style>/gi, function (m) { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; });
+    out = out.replace(/\{(?!\*)([^{}]*[#$@][^{}]*)\}/g, function (m, e) { if (/;|^\s*[\w-]+\s*:(?!:)/.test(e) && !/"/.test(e)) return m; if (!it) return ""; try { var v = it.expr(e, {}); return v === undefined || v === null ? "" : String(v); } catch (err) { return ""; } });
+    return out.replace(/\u0001(\d+)\u0001/g, function (m, i) { return keep[+i]; });
+  }
+
+  /* ---------- one running app ---------- */
+  function boot(APP, el, opts) {
+    opts = opts || {};
+    var A = { form: APP.form, cfg: APP.cfg || {}, src: webSrc(stripComments(APP.tpl || APP.form.metadata || "")) };
+    var I = { A: A, el: el || $("app"), view: "home", stack: [], rec: null, lang: A.cfg.lang || "en", ns: (A.cfg.id || A.form.formid || "app") + (opts.test ? "-test" : ""), msgs: [], busy: 0, opts: opts, rows: {} };
+    I.store = opts.store || Store(I.ns, !!opts.memory);
+    acRead(I);
+    reindex(I);
+    try { I.user = opts.user || localStorage.getItem("tabapp-" + I.ns + "-user") || ""; } catch (e) { I.user = opts.user || ""; }
+    try { I.parsed = new TPL.Interp(A.src, {}, {}); I.tplErr = ""; } catch (e) { I.parsed = null; I.tplErr = String(e.message || e); }
+    installDevice(I);
+    if (W.TABMAP && A.cfg.maps) W.TABMAP.attach(I, { esc: esc, tr: tr, words: WORDS, paint: paint, runOn: runOn, gpsNow: gpsNow, rowFor: rowFor, call: function (m, u, ms) { return plainCall(m, u, ms, "", {}); } });
+    I.el.classList.add("tabapp");
+    holdTaps(I);
+    I.el.addEventListener("change", function (e) { onChange(I, e); });
+    if (!opts.test && W.addEventListener) { W.addEventListener("online", function () { flush(I); paint(I); }); W.addEventListener("offline", function () { paint(I); }); W.addEventListener("resize", function () { if (I.view === "form" && sizeNow() !== I.size) paint(I); inView(I); }); if (W.visualViewport) W.visualViewport.addEventListener("resize", function () { inView(I); }); }
+    if (!opts.test) { I.timer = setInterval(function () { flush(I); }, 30000); setTimeout(function () { flush(I); }, 1500); }
+    var tok = inviteTok(I), bk = (A.cfg.backend || {}).kind;
+    if (tok && (bk === "sheets" || bk === "webhook")) I.chain = inviteStart(I, tok);
+    else if (A.cfg.home === false) newRecord(I); else showHome(I);
+    return api(I);
+  }
+  function reindex(I) {
+    I.root = tree(I.A.form.cmds || []);
+    I.fields = {}; I.groupOf = {}; I.groups = {};
+    (function walk(n, dg) { n.kids.forEach(function (k) { var c = k.c; if (c.cmd === "field" && c.groupPath) { I.fields[c.groupPath] = c; if (dg) I.groupOf[c.groupPath] = dg; } if (c.cmd === "dataGroupStart") { var an = c.arrayname || c.groupPath || ("Group" + k.ci); I.groups[an] = k; walk(k, an); } else walk(k, dg); }); })(I.root, "");
+  }
+  /* ---------- E-Mail Form: a form opened from a one-time link (?t=...) ---------- */
+  function inviteTok(I) { var o = I.opts, t = o.invite || ""; if (!t && !o.test) { try { t = (/[?&]t=([A-Za-z0-9]{20,80})(&|$)/.exec(W.location.search || "") || [])[1] || ""; } catch (e) { t = ""; } } return /^[A-Za-z0-9]{20,80}$/.test(t) ? t : ""; }
+  function inviteCall(I, body) { var b = I.A.cfg.backend || {}; if (!b.url) return Promise.reject(new Error("No address is set.")); return postJSON(b.url, body, null, false, true).then(function (r) { return r.json(); }); }
+  function inviteScreen(I, msg, btn) { I.view = "invite"; I.rec = null; I.el.innerHTML = bar(I, I.A.cfg.name || plain(I.A.form.formname || "Form"), false) + '<div class="ta-body ta-home ta-done"><p class="ta-donemsg">' + esc(msg) + "</p>" + (btn ? '<button type="button" class="ta-big" data-a="invnew">' + esc(btn) + "</button>" : "") + "</div>"; }
+  var INV_WHY = { expired: "This link has expired. Ask the sender for a new one.", used: "This form was already sent. Each link works once.", cancelled: "The sender cancelled this form.", unknown: "This link isn't valid. Check that you opened the whole address.", offline: "The form couldn't be opened. Check the connection and open the link again." };
+  function inviteStop(I, why) { inviteScreen(I, tr(I, INV_WHY[why] || INV_WHY.unknown)); return false; }
+  function inviteStart(I, tok) {
+    inviteScreen(I, tr(I, "Opening the form..."));
+    return inviteCall(I, { action: "open", token: tok }).then(function (o) {
+      if (!o || o.error) return inviteStop(I, o && o.error || "unknown");
+      I.inv = o; I.inv.token = tok;
+      var f = clone(I.A.form);
+      (f.cmds || []).forEach(function (c) { if (!c || c.cmd !== "field" || !c.groupPath) return; var m = o.fields && o.fields[c.groupPath]; if (m === "lock") c.readonly = "Y"; if (m === "hide") { c._ih = 1; c.required = ""; } });
+      I.A.form = f; reindex(I);
+      if (o.to && !I.A.cfg.anon) I.user = String(o.to);
+      inviteFresh(I); return true; // not returned: newRecord chains onto I.chain, which is this promise
+    }, function () { return inviteStop(I, "offline"); });
+  }
+  function inviteFresh(I) {
+    var o = I.inv, d = initValues(I);
+    Object.keys(o.prefill || {}).forEach(function (k) { var v = o.prefill[k]; if (I.fields[k] && v !== null && typeof v !== "object") d[k] = String(v); });
+    Object.keys(I.groups).forEach(function (an) { if (!d[an].length) d[an].push({}); });
+    I.copyMe = false;
+    return newRecord(I, d);
+  }
+  function inviteSubmit(I, status) {
+    I.rec.state = "sent"; if (status) I.rec.status = status; I.rec.title = titleOf(I, I.rec); I.rec.updated = isoNow(); I.rec.sent = isoNow(); I.rec.user = I.A.cfg.anon ? "" : I.user;
+    var p = payload(I.rec, I.A); p.invite = I.inv.token; p.copy = !!I.copyMe;
+    I.busy++; spin(I);
+    return inviteCall(I, p).then(function (o) {
+      I.busy--; spin(I);
+      if (o && o.error) { inviteStop(I, o.errorText || o.error); return false; }
+      var rec = I.rec; return I.store.put(rec).then(function () { inviteAfter(I); return true; });
+    }, function () { I.busy--; spin(I); I.rec.state = "draft"; return ask(I, tr(I, "Not sent"), tr(I, "Check the connection and try again."), [tr(I, "OK")]).then(function () { return false; }); });
+  }
+  function inviteAfter(I) {
+    var o = I.inv, msg = o.thanks || tr(I, "Sent. Thank you.");
+    if (o.after === "go" && /^https:\/\/[^\s"<>]+$/i.test(o.goUrl || "")) { I.went = o.goUrl; inviteScreen(I, msg); if (!I.opts.test) { try { W.location.assign(o.goUrl); } catch (e) { } } return; }
+    if (o.after === "again" && o.multi) { inviteScreen(I, msg, tr(I, "Fill in another")); return; }
+    inviteScreen(I, msg);
+  }
+  function api(I) {
+    return { I: I, home: function () { return showHome(I); }, newRecord: function () { return newRecord(I); }, open: function (id) { return openRecord(I, id); }, save: function () { return saveDraft(I); }, submit: function (st) { return submit(I, st); }, flush: function () { return flush(I); }, records: function () { return I.store.all(); }, data: function () { return I.rec && I.rec.data; }, paint: function () { paint(I); }, idle: function () { return I.chain || Promise.resolve(); } };
+  }
+
+  /* ---------- calls to the web ----------
+     Answers {status, responseText, statusText, error}; error is "" or why there was no answer: offline, timeout, page (the
+     page's own rules block it) or words. The US Census address service sends no permission for pages, so its fixed address
+     goes by JSONP, the way its documentation asks. */
+  var CSPBAD = {}, JSONP_N = 0;
+  try { document.addEventListener("securitypolicyviolation", function (e) { try { CSPBAD[new URL(e.blockedURI).host] = 1; } catch (x) { } }); } catch (e) { }
+  function webSrc(s) { return String(s || "").replace(/^([ \t]*)adrWeb = 0[ \t]*$/gm, "$1adrWeb = 1"); }
+  function webNone(url, why) {
+    return new Promise(function (res) { setTimeout(function () {
+      var h = ""; try { h = new URL(url).host; } catch (e) { }
+      var off = W.navigator && W.navigator.onLine === false, e = CSPBAD[h] ? "page" : off ? "offline" : why;
+      res({ status: "0", responseText: "", statusText: "", error: e });
+    }, 60); });
+  }
+  function webCall(method, url, timeout, body, headers) {
+    var m = String(method || "GET").toUpperCase(), ms = Math.max(1000, +timeout || 30000); url = String(url);
+    if (m === "GET" && /^https:\/\/geocoding\.geo\.census\.gov\/geocoder\/[^#]*\?[^#]*$/.test(url)) return censusCall(url, ms);
+    return plainCall(m, url, ms, body, headers);
+  }
+  function plainCall(m, url, ms, body, headers) {
+    if (typeof fetch === "undefined") return Promise.resolve({ status: "0", responseText: "", statusText: "", error: "This browser can't send" });
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, late = false, t = ctl ? setTimeout(function () { late = true; ctl.abort(); }, ms) : 0, h = {};
+    /* a page may not name its own browser: some browsers drop this header, others ask the service first and are refused */
+    Object.keys(headers || {}).forEach(function (k) { if (!/^user-agent$/i.test(k)) h[k] = headers[k]; });
+    var o = { method: m, headers: h }; if (ctl) o.signal = ctl.signal; if (m !== "GET" && m !== "HEAD" && body !== undefined && body !== "") o.body = typeof body === "string" ? body : JSON.stringify(body);
+    return fetch(url, o).then(function (r) { return r.text().then(function (x) { clearTimeout(t); return { status: String(r.status), responseText: x, statusText: r.statusText || "", error: "" }; }); }).catch(function (e) { clearTimeout(t); return webNone(url, late ? "timeout" : String(e && e.message || e)); });
+  }
+  function censusCall(url, ms) {
+    return new Promise(function (res) {
+      var cb = "taCensus" + (++JSONP_N) + "_" + Math.random().toString(36).slice(2, 10), sc = document.createElement("script"), over = false;
+      var t = setTimeout(function () { end(null, "timeout"); }, ms);
+      function end(j, why) {
+        if (over) return; over = true; clearTimeout(t); if (sc.parentNode) sc.parentNode.removeChild(sc);
+        /* a late answer finds an empty function, not an error */
+        W[cb] = function () { }; setTimeout(function () { try { delete W[cb]; } catch (e) { W[cb] = undefined; } }, 60000);
+        if (j) res({ status: j.result ? "200" : String(j.status || "400"), responseText: JSON.stringify(j), statusText: "", error: "" }); else webNone(url, why).then(res);
+      }
+      W[cb] = function (j) { if (j && typeof j === "object" && (j.result || j.errors)) end(j); else end(null, "The reply wasn't an address answer"); };
+      sc.onerror = function () { end(null, "No answer, or an error page"); };
+      sc.onload = function () { setTimeout(function () { end(null, "The reply couldn't be read by a page"); }, 50); };
+      sc.async = true; sc.referrerPolicy = "no-referrer";
+      sc.src = url.replace(/([?&])(?:format|callback)=[^&]*/g, "$1").replace(/&{2,}/g, "&").replace(/\?&/, "?").replace(/&$/, "") + "&format=jsonp&callback=" + cb;
+      (document.head || document.documentElement).appendChild(sc);
+    });
+  }
+  /* one function of a form's TPL, run for the builder's Try it here: as a web app, or by the rules a Transform form has */
+  function tryTpl(job) {
+    var I = { msgs: [], opts: {}, lang: "en", user: "Try", gps: job.gps }, log = []; installDevice(I);
+    var B = TPLA.BUILTINS, web = !!job.web, ask0 = B.ajaxSendRequest, srv = B.ajaxSendRequestFromServer;
+    B.msgShowBasic = function (t, m) { I.msgs.push(String(m)); return ""; };
+    function timed(host, p) { var t0 = Date.now(); return p.then(function (r) { log.push({ host: host, ms: Date.now() - t0, status: r.status, error: r.error || "" }); return r; }); }
+    B.ajaxSendRequest = function (m, url, ms, body, hd) {
+      var host = String(url); try { host = new URL(host).host; } catch (e) { }
+      return timed(host, web ? ask0(m, url, ms, body, hd) : plainCall(String(m || "GET").toUpperCase(), String(url), Math.max(1000, +ms || 30000), body, typeof hd === "string" && /:/.test(hd) ? (function (o) { o[hd.slice(0, hd.indexOf(":")).trim()] = hd.slice(hd.indexOf(":") + 1).trim(); return o; })({}) : {}));
+    };
+    B.ajaxSendRequestFromServer = function (n, a) { return web ? timed("geocoding.geo.census.gov", srv(n, a)) : timed("Transform's server", Promise.resolve({ status: "", responseText: "", error: "only a Transform form can ask it" })); };
+    var G = job.G || {}, src = stripComments(job.src || ""), it;
+    try { it = new TPLA.Interp(web ? webSrc(src) : src, null, {}); } catch (e) { return Promise.resolve({ G: G, msgs: [], log: [], err: String(e && e.message || e) }); }
+    it.G = G;
+    return it.run(job.fn, []).then(function () { return { G: G, msgs: I.msgs, log: log }; }, function (e) { return { G: G, msgs: I.msgs, log: log, err: String(e && e.message || e) }; });
+  }
+
+  /* ---------- device calls the TPL can make (the awaiting copy waits for each one) ---------- */
+  function installDevice(I) {
+    var B = TPLA.BUILTINS;
+    TPL.HOOK.msg = function (t, m) { I.msgs.push([t, m]); };
+    TPL.HOOK.log = function () { };
+    TPL.HOOK.user = TPLA.HOOK.user = function () { return I.user || ""; };
+    TPLA.HOOK.log = function () { };
+    TPL.HOOK.gps = TPLA.HOOK.gps = function () { return I.gps || { latitude: "", longitude: "", accuracy: "" }; };
+    function hdrs(h) { if (!h) return {}; if (typeof h === "string") { try { return JSON.parse(h); } catch (e) { var o = {}; h.split(/\r?\n|\|/).forEach(function (l) { var k = l.indexOf(":"); if (k > 0) o[l.slice(0, k).trim()] = l.slice(k + 1).trim(); }); return o; } } return h; }
+    B.ajaxSendRequest = function (method, url, timeout, body, headers) { return webCall(method, url, timeout, body, hdrs(headers)); };
+    B.ajaxGET = function (url, timeout, headers) { return webCall("GET", url, timeout, "", hdrs(headers)); };
+    B.ajaxSendRequestFromServer = function (name, a1) {
+      /* the builder's Census request: a web app asks the Census itself */
+      if (String(name) === "tabCensusAddress") return webCall("GET", "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?address=" + (Array.isArray(a1) ? a1[0] : a1) + "&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Census%20Tracts&format=json", 20000, "", {});
+      throw new Error("ajaxSendRequestFromServer() needs Transform's server, so it doesn't run in a web app. Call the address with ajaxSendRequest() instead.");
+    };
+    B.msgShowBasic = function (t, m, b1) { return ask(I, t, m, [b1 || tr(I, "OK")]).then(function () { return ""; }); };
+    B.msgShowConfirm = function (t, m, b1, b2) { return ask(I, t, m, [b1 || tr(I, "OK"), b2 || tr(I, "Cancel")]).then(function (n) { return String(n); }); };
+    B.msgShowThreeButton = function (t, m, b1, b2, b3) { return ask(I, t, m, [b1 || "1", b2 || "2", b3 || "3"]).then(function (n) { return String(n); }); };
+    B.wait = function (s) { return new Promise(function (r) { setTimeout(function () { r(""); }, Math.min(60000, Math.max(0, (+s || 0) * 1000))); }); };
+    B.GPSStart = function () { gpsNow(I); return ""; }; B.GPSStop = function () { return ""; };
+    B.GPSPosition = function () { return gpsNow(I).then(function (p) { return { latitude: p.latitude, longitude: p.longitude, accuracy: p.accuracy }; }); };
+    B.GPSAddress = function () { return ""; };
+    B.imageAsBase64 = function (v) { return String(v === undefined || v === null ? "" : v); };
+    B.inappbrowser = function (u) { try { W.open(String(u), "_blank", "noopener"); } catch (e) { } return ""; };
+    B.goToTarget = function (n) { I.target = String(n); return ""; };
+    B.sendEmail = function (to, subj, body) { try { W.open("mailto:" + encodeURIComponent(String(to || "")) + "?subject=" + encodeURIComponent(String(subj || "")) + "&body=" + encodeURIComponent(String(body || "")), "_blank"); } catch (e) { } return ""; };
+    B.printForm = function () { try { W.print(); } catch (e) { } return ""; };
+  }
+  function gpsNow(I) {
+    return new Promise(function (res) {
+      var nav = W.navigator; if (!nav || !nav.geolocation) return res({ latitude: "", longitude: "", accuracy: "" });
+      try { nav.geolocation.getCurrentPosition(function (p) { I.gps = { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy }; I.gpsAt = Date.now(); res(I.gps); }, function () { res(I.gps && Date.now() - I.gpsAt < 60000 ? I.gps : { latitude: "", longitude: "", accuracy: "" }); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); } catch (e) { res(I.gps || { latitude: "", longitude: "", accuracy: "" }); }
+    });
+  }
+  /* a message with buttons; resolves with the button number, 1 first */
+  function ask(I, title, msg, buttons) {
+    return new Promise(function (res) {
+      var d = document.createElement("div"); d.className = "ta-dlg";
+      d.innerHTML = '<div class="ta-box" role="dialog" aria-modal="true">' + (title ? "<h3>" + esc(title) + "</h3>" : "") + '<div class="ta-msg">' + esc(msg === undefined ? "" : msg).replace(/\\n|\n/g, "<br>") + '</div><div class="ta-btns">' + buttons.map(function (b, i) { return '<button type="button" data-n="' + (i + 1) + '"' + (i === 0 ? ' class="pri"' : "") + ">" + esc(b) + "</button>"; }).join("") + "</div></div>";
+      d.addEventListener("click", function (e) { var b = e.target.closest("button[data-n]"); if (!b) return; d.remove(); res(+b.dataset.n); });
+      document.body.appendChild(d); var f = d.querySelector("button"); if (f) f.focus();
+    });
+  }
+  function toast(I, m, ms) { var t = document.createElement("div"); t.className = "ta-toast"; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, ms || 2600); }
+  function flushMsgs(I) { var m = I.msgs.splice(0); if (!m.length) return Promise.resolve(); return m.reduce(function (p, x) { return p.then(function () { return ask(I, x[0], x[1], [tr(I, "OK")]); }); }, Promise.resolve()); }
+
+  /* ---------- running the TPL ---------- */
+  function syncIt(I, G, H) { return new TPL.Interp(I.A.src, G, H || I.rec.H); }
+  function findFn(it, names) { var low = {}; Object.keys(it.funcs).forEach(function (k) { low[k.toLowerCase()] = k; }); for (var i = 0; i < names.length; i++) { var k = low[names[i].toLowerCase()]; if (k && it.funcs[k].length) return k; } return null; }
+  /* the answers a handler sees: the record's fields, and inside a data group the row's fields as well */
+  function ctxG(I, row) { var G = {}, d = I.rec.data; Object.keys(d).forEach(function (k) { G[k] = d[k]; }); G.UserLanguage = d.UserLanguage || I.lang; if (row) Object.keys(row.r).forEach(function (k) { G[k] = row.r[k]; }); return G; }
+  function putBack(I, G, before, row) {
+    var changed = [];
+    Object.keys(G).forEach(function (k) { if (G[k] === before[k]) return; changed.push(k); var v = G[k]; if (v !== null && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v)) v = JSON.stringify(v); if (v instanceof Date) v = TPL.BUILTINS.dateToFormat(v, "MM/dd/yyyy h:mm AM"); if (row && I.groupOf[k] === row.an) row.r[k] = v; else I.rec.data[k] = v; });
+    if (I.rec.data.UserLanguage) I.lang = I.rec.data.UserLanguage;
+    return changed;
+  }
+  /* run one ON handler with the awaiting interpreter; queued, so two taps never run at once */
+  function runOn(I, names, args, row) {
+    var job = function () {
+      if (!I.rec) return null;
+      var it; try { it = new TPLA.Interp(I.A.src, null, I.rec.H); } catch (e) { return null; }
+      var k = findFn(it, names); if (!k) return null;
+      var G = ctxG(I, row), before = {}; Object.keys(G).forEach(function (x) { before[x] = G[x]; }); it.G = G;
+      I.busy++; spin(I);
+      return it.run(k, args || []).then(function (r) { return { ok: true, ret: r }; }, function (e) { return { ok: false, err: e }; }).then(function (out) {
+        I.busy--; var ch = putBack(I, G, before, row); spin(I);
+        /* what a button or a GPS field found, as against what a person typed or picked: the map asks before it replaces the second kind */
+        if (I.A.cfg.maps && (/^\*button_/i.test(k) || (I.fields[k.replace(/^\*changed_/i, "")] || {}).type === "location")) { I.rec.auto = I.rec.auto || {}; ch.forEach(function (f) { I.rec.auto[f] = I.rec.data[f]; }); }
+        if (!out.ok) I.msgs.push(["", "The app's script stopped in " + k + ": " + String(out.err && out.err.message || out.err)]);
+        return flushMsgs(I).then(function () { paint(I); return out; });
+      });
+    };
+    I.chain = (I.chain || Promise.resolve()).then(job, job);
+    return I.chain;
+  }
+  function spin(I) { var s = I.el.querySelector(".ta-spin"); if (s) s.hidden = !I.busy; }
+  function changed(I, c, row) {
+    if (c._cf && c._cf.band) { var bh = cfBand(c, getV(I, c, row)), bn = bh ? bh.r.name || "" : "", bk = (c.groupPath || "") + "Band"; if (row) row.r[bk] = bn; else I.rec.data[bk] = bn; }
+    var an = row ? row.an : "", names = (an ? ["*changed_" + an + "," + c.groupPath] : []).concat(["*changed_" + c.groupPath]);
+    runOn(I, names, [], row); runOn(I, ["*changedCatchAll"], [c.groupPath], row);
+    try { tripTick(I, c, row); } catch (e) { }
+    I.rec.dirty = true;
+  }
+
+  /* ---------- records ---------- */
+  function newId() { var d = new Date(); return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + "-" + Math.random().toString(36).slice(2, 7); }
+  function initValues(I) {
+    var G = {}, today = new Date(), iso = today.getFullYear() + "-" + pad2(today.getMonth() + 1) + "-" + pad2(today.getDate());
+    String(I.A.form.initialization || "").split(/\r?\n/).forEach(function (l) { var m = /^\s*([A-Za-z]\w*):(text,(.*)|date|time|datewithzone|timewithzone)\s*$/.exec(l); if (!m) return; G[m[1]] = m[3] !== undefined ? m[3] : /^date/.test(m[2]) ? iso : pad2(today.getHours()) + ":" + pad2(today.getMinutes()); });
+    Object.keys(I.groups).forEach(function (an) { G[an] = []; });
+    return G;
+  }
+  function newRecord(I, data) {
+    I.rec = { id: newId(), created: isoNow(), updated: isoNow(), state: "draft", status: I.A.form.initialstatusID || "", user: I.A.cfg.anon ? "" : I.user, data: data ? clone(data) : initValues(I), H: {} };
+    if (!data) Object.keys(I.groups).forEach(function (an) { if (!I.rec.data[an].length) I.rec.data[an].push({}); });
+    I.lang = I.rec.data.UserLanguage || I.A.cfg.lang || "en"; I.stack = []; I.view = "form"; I.ro = false;
+    paint(I);
+    return runOn(I, ["*LOAD"], [], null);
+  }
+  function openRecord(I, id) { return I.store.get(id).then(function (r) { if (!r) return; I.rec = r; I.rec.H = I.rec.H || {}; I.lang = r.data.UserLanguage || I.A.cfg.lang || "en"; I.stack = []; I.view = "form"; I.ro = r.state !== "draft"; paint(I); }); }
+  function titleOf(I, r) { var t = I.A.cfg.title || I.A.form.headingtemplate || I.A.form.listingtemplate || ""; var s = t ? plain(resolve(t, r.data, null)) : ""; if (!s || /\{[^}]*\}/.test(s)) { var f = Object.keys(I.fields).filter(function (k) { var v = r.data[k]; return v !== undefined && v !== "" && typeof v !== "object" && !/^data:/.test(String(v)); })[0]; s = f ? String(r.data[f]).slice(0, 60) : ""; } return s || "Record " + String(r.created || "").slice(0, 10); }
+  function saveDraft(I, quiet) { if (!I.rec || I.ro) return Promise.resolve(); I.rec.updated = isoNow(); I.rec.title = titleOf(I, I.rec); I.rec.dirty = false; return I.store.put(I.rec).then(function () { if (!quiet) toast(I, tr(I, "Saved")); }); }
+  /* what's still needed before sending, in form order */
+  function problems(I) {
+    var out = [], d = I.rec.data, G = ctxG(I, null), it = syncIt(I, G, {});
+    (function walk(kids, row, an) {
+      kids.forEach(function (n) {
+        var c = n.c;
+        if (c.cmd === "if") { var br = branches(n), on = takeBranch(it, br); if (on) walk(on.kids, row, an); return; }
+        if (c.cmd === "dataGroupStart") { var k = c.arrayname || c.groupPath || ("Group" + n.ci); (d[k] || []).forEach(function (r, i) { walk(n.kids, r, k + " " + (i + 1)); }); return; }
+        if (c.cmd === "field" && c.required === "Y" && !c._ih && !(I.acHide && I.acHide[c.groupPath])) { var v = row ? row[c.groupPath] : d[c.groupPath]; if (v === undefined || v === null || String(v).trim() === "") out.push({ c: c, label: plain(c.text || c.groupPath, I.lang) + (an ? " (" + an + ")" : "") }); }
+        if (n.kids.length) walk(n.kids, row, an);
+      });
+    })(I.root.kids, null, "");
+    return out;
+  }
+  function submit(I, status) {
+    if (!I.rec) return Promise.resolve(false);
+    var pr = problems(I);
+    if (pr.length) { I.showReq = true; paint(I); return ask(I, tr(I, "Fix these first"), pr.slice(0, 8).map(function (p) { return p.label; }).join("\n") + (pr.length > 8 ? "\n+" + (pr.length - 8) : ""), [tr(I, "OK")]).then(function () { return false; }); }
+    if (I.inv) return inviteSubmit(I, status);
+    I.rec.state = "outbox"; if (status) I.rec.status = status; I.rec.title = titleOf(I, I.rec); I.rec.updated = isoNow(); I.rec.tries = 0;
+    var done = I.rec;
+    return I.store.put(done).then(function () { I.rec = null; if (I.A.cfg.home === false) showDone(I); else showHome(I); return flush(I); }).then(function () { if (I.view === "done") showDone(I); return true; });
+  }
+  /* Send on submit: the service helper mails and texts the record (keys stay in the helper) */
+  function notifyOut(I, r) {
+    var n = I.A.cfg.notify; if (!n || !n.helper || !W.fetch) return;
+    var d = {}; Object.keys(r.data || {}).forEach(function (k) { var v = r.data[k]; if (v !== null && typeof v === "object") return; if (/^data:/.test(String(v))) { d[k] = "attached"; return; } d[k] = v; });
+    try { W.fetch(n.helper, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "notify", token: n.token, form: n.form, data: d }) }).catch(function () { }); } catch (e) { }
+  }
+  /* trip status: while On my way or Running late, the route and ETA update on their own every few minutes */
+  function tripTick(I, c, row) {
+    var s = I.A.cfg.svc; if (!s || row || c.groupPath !== s.status) return;
+    var v = String(getV(I, c, null) || "");
+    if (I.tripTimer) { clearInterval(I.tripTimer); I.tripTimer = null; }
+    if ((v === "On my way" || v === "Running late") && s.every > 0) I.tripTimer = setInterval(function () { if (!I.rec) { clearInterval(I.tripTimer); I.tripTimer = null; return; } runOn(I, ["*button_UPDATEROUTE"], [], null); }, Math.max(1, s.every) * 60000);
+  }
+  function showDone(I) {
+    I.view = "done"; I.rec = null;
+    return I.store.all().then(function (L) { var wait = L.some(function (r) { return r.state === "outbox"; });
+      I.el.innerHTML = bar(I, I.A.cfg.name || plain(I.A.form.formname || "App"), false) + '<div class="ta-body ta-home ta-done"><p class="ta-donemsg">' + esc(tr(I, wait ? "Waiting for a signal to send." : "Sent. Thank you.")) + '</p><button type="button" class="ta-big" data-a="new">+ ' + esc(tr(I, "Start another")) + '</button><div class="ta-foot"><button type="button" class="ta-link" data-a="home">' + esc(tr(I, "Home")) + "</button></div></div>"; });
+  }
+  function flush(I) {
+    if (I.flushing) return I.flushing;
+    var be = BACKENDS[(I.A.cfg.backend || {}).kind || "device"] || BACKENDS.device;
+    I.flushing = I.store.all().then(function (L) {
+      var q = L.filter(function (r) { return r.state === "outbox"; }).sort(function (a, b) { return a.updated < b.updated ? -1 : 1; });
+      return q.reduce(function (p, r) { return p.then(function () {
+        if (W.navigator && W.navigator.onLine === false && be !== BACKENDS.device) return;
+        r.sent = isoNow();
+        return be.send(r, I.A).then(function () { r.state = "sent"; r.error = ""; notifyOut(I, r); return I.store.put(r); }, function (e) { r.sent = ""; r.tries = (r.tries || 0) + 1; r.error = String(e && e.message || e); return I.store.put(r); });
+      }); }, Promise.resolve());
+    }).then(function () { I.flushing = null; if (I.view === "home") showHome(I); }, function () { I.flushing = null; });
+    return I.flushing;
+  }
+
+  /* ---------- drawing ---------- */
+  /* where the bar shows (cfg.bar): "all" pages, "inside" = not on the main menu, "none" */
+  function barOn(I) { var m = I.A.cfg.bar; return m === "none" ? false : m === "inside" ? !(I.view === "form" && !I.stack.length) : true; }
+  /* the phone's own status bar follows: the bar's color, or the page's where the bar is hidden */
+  function tint(I, c) { if (I.opts.test) return; var m = W.document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", c); }
+  function bar(I, title, back) {
+    var f = I.A.form, bg = I.A.cfg.color || (/^#|^[a-z]+$/i.test(f.color || "") ? f.color : "#0B3A63"), fg = I.A.cfg.textcolor || f.textcolor || "#fff", on = !(W.navigator && W.navigator.onLine === false);
+    if (!barOn(I)) {
+      tint(I, "#F4F6F8");
+      return '<div class="ta-slim">' + (back && I.view === "form" && I.stack.length ? '<button type="button" class="ta-slimback" data-a="back">&#8249; ' + esc(tr(I, "Back")) + "</button>" : "") + '<span class="ta-spin" hidden></span><span class="ta-net ' + (on ? "on" : "off") + '">' + esc(tr(I, on ? "Online" : "Offline")) + "</span></div>" +
+        (I.view === "form" ? "" : '<h1 class="ta-name">' + (/^data:image\/(png|jpeg|gif|webp);/.test(I.A.cfg.logo || "") ? '<img class="ta-logo" src="' + esc(I.A.cfg.logo) + '" alt="">' : "") + esc(title) + "</h1>");
+    }
+    tint(I, bg);
+    return '<div class="ta-bar" style="background:' + esc(bg) + ";color:" + esc(fg) + '">' + (back ? '<button type="button" class="ta-back" data-a="back" aria-label="' + esc(tr(I, "Back")) + '">&#8249;</button>' : "") + (/^data:image\/(png|jpeg|gif|webp);/.test(I.A.cfg.logo || "") ? '<img class="ta-logo" src="' + esc(I.A.cfg.logo) + '" alt="">' : "") + '<span class="t">' + esc(title) + '</span><span class="ta-spin" hidden></span><span class="ta-net ' + (on ? "on" : "off") + '">' + esc(tr(I, on ? "Online" : "Offline")) + "</span></div>";
+  }
+  function showHome(I) {
+    I.view = "home"; I.rec = null; I.lang = I.A.cfg.lang || "en";
+    return I.store.all().then(function (L) {
+      L.sort(function (a, b) { return (b.updated || "") < (a.updated || "") ? -1 : 1; });
+      var dr = L.filter(function (r) { return r.state === "draft"; }), ob = L.filter(function (r) { return r.state === "outbox"; }), se = L.filter(function (r) { return r.state === "sent"; }).slice(0, 50);
+      function list(rs, kind) { if (!rs.length) return '<div class="ta-none">' + esc(tr(I, "Nothing here yet.")) + "</div>"; return rs.map(function (r) { return '<button type="button" class="ta-rec" data-open="' + esc(r.id) + '"><span class="rt">' + esc(r.title || r.id) + '</span><span class="rd">' + esc(String(r.updated || "").replace("T", " ").slice(0, 16)) + (r.status ? " &middot; " + esc(r.status) : "") + (kind === "ob" && r.error ? '<br><span class="re">' + esc(r.error) + "</span>" : "") + "</span></button>"; }).join(""); }
+      var name = I.A.cfg.name || plain(I.A.form.formname || "App");
+      I.el.innerHTML = bar(I, name, false) + '<div class="ta-body ta-home">' +
+        (I.A.cfg.askUser !== false ? '<div class="ta-user">' + esc(tr(I, "Your name")) + ': <b>' + esc(I.user || "-") + '</b> <button type="button" class="ta-link" data-a="user">' + esc(tr(I, "Change")) + "</button></div>" : "") +
+        '<button type="button" class="ta-big" data-a="new">+ ' + esc(tr(I, "New record")) + "</button>" +
+        "<h4>" + esc(tr(I, "Drafts")) + " (" + dr.length + ")</h4>" + list(dr, "dr") +
+        "<h4>" + esc(tr(I, "Waiting to send")) + " (" + ob.length + ")" + (ob.length ? ' <button type="button" class="ta-link" data-a="flush">' + esc(tr(I, "Send now")) + "</button>" : "") + "</h4>" + list(ob, "ob") +
+        "<h4>" + esc(tr(I, "Sent")) + " (" + se.length + ")</h4>" + list(se, "se") +
+        '<div class="ta-foot"><button type="button" class="ta-link" data-a="dl">' + esc(tr(I, "Download my records")) + '</button> &middot; <button type="button" class="ta-link" data-a="csv">' + esc(tr(I, "Download as a spreadsheet (CSV)")) + "</button>" + (I.A.cfg.version ? " &middot; v" + esc(I.A.cfg.version) : "") + "</div></div>";
+    });
+  }
+  function settingsFor(I, c, value, G) {
+    var s = c.settings || {}, q = { qSettings: {}, qTitle: c.text || "", qList: (c.list || []).map(function (x) { return { text: x.text === undefined || x.text === "" ? x.value : resolve(x.text, G, null), value: x.value }; }), qValue: value };
+    Object.keys(s).forEach(function (k) { if (k !== "renderfunction") q.qSettings[k] = s[k]; });
+    q.qSettings.extra = s.extra !== undefined ? s.extra : "";
+    return q;
+  }
+  function runRf(I, it, c, rf, args) {
+    try {
+      var out = it.run(rf, args);
+      if (out && out.type === "bldata") { var bd = out.bldata; return (bd.header || "") + '<div style="' + (bd.containerstyle || "display:flex;flex-wrap:wrap;gap:6px") + '">' + (bd.buttons || []).map(function (b, i) { return '<div class="bl" data-bi="' + i + '" style="' + (b.buttonstyle || "") + '">' + b.HTML + "</div>" + (b.after || ""); }).join("") + "</div>"; }
+      if (out && out.type === "html") return out.html;
+      if (out && out.html !== undefined) return out.html;
+      return esc(TPL.tostr(out));
+    } catch (e) { return null; }
+  }
+  var ICON = { camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>' };
+  function ic(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + "</svg>"; }
+  function fieldBody(I, it, c, G) {
+    var rf = (c.settings || {}).renderfunction, raw = G[c.groupPath], val = raw === undefined || raw === null ? "" : raw;
+    if (c.type === "photo" && val !== "") return '<div class="inp ta-media" data-ed="1">' + (/^data:image/.test(val) ? '<img src="' + esc(val) + '" alt="">' : esc(val)) + "</div>";
+    if (c.type === "signature" && val !== "") return '<div class="inp ta-media" data-ed="1">' + (/^data:image/.test(val) ? '<img src="' + esc(val) + '" alt="" style="max-height:90px">' : esc(val)) + "</div>";
+    if (c.type === "audio" && val !== "") return '<div class="inp ta-media" data-ed="1">' + (/^data:audio|^data:video/.test(val) ? '<audio controls src="' + esc(val) + '"></audio>' : esc(val)) + "</div>";
+    if (c.type === "photo" || c.type === "signature" || c.type === "audio") return '<div class="inp ph" data-ed="1" style="border-style:dashed;height:' + (c.type === "photo" ? 64 : 54) + 'px;display:flex;align-items:center;gap:8px">' + ic(c.type === "photo" ? "camera" : c.type === "audio" ? "mic" : "pen") + esc(tr(I, c.type === "signature" ? "Sign here" : c.type === "photo" ? "Take a photo" : "Record")) + "</div>";
+    var shown = val;
+    if (c.type === "list" && c.list) { var hit = c.list.filter(function (x) { return String(x.value) === String(val); })[0]; if (hit && hit.text !== undefined) shown = resolve(hit.text, G, it); }
+    if (rf) { var b = runRf(I, it, c, rf, [shown, settingsFor(I, c, val, G)]); if (b !== null) return /data-bi="/.test(b) ? b : '<div data-ed="1" class="rfed">' + b + "</div>"; }
+    if (c.type === "buttonlist") { var vs = String(val).split(","); return '<div class="blst">' + (c.list || []).map(function (x, i) { return '<div class="b' + (vs.indexOf(String(x.value)) >= 0 ? " on" : "") + '" data-bi="' + i + '">' + resolve(x.text === undefined || x.text === "" ? x.value : x.text, G, it) + "</div>"; }).join("") + "</div>"; }
+    if (c.type === "integer") return '<div style="display:flex;gap:4px;align-items:center"><div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1" style="flex:1">' + (val === "" ? "0" : esc(shown)) + "</div>" + ["-10", "-1", "+1", "+10"].map(function (d) { return '<span class="stepb" data-step="' + d + '">' + d + "</span>"; }).join("") + "</div>";
+    if (c.type === "signed") return '<div style="display:flex;gap:4px"><div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1" style="flex:1">' + (val === "" ? "0" : esc(shown)) + '</div><span class="stepb" data-step="neg">+/-</span></div>';
+    if (c.type === "location") return '<div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1">&#128205; ' + (val === "" ? esc(tr(I, "Get location")) : esc(val)) + "</div>";
+    if (c.type === "stopwatch") return '<div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1">&#9201; ' + (I.sw && I.sw.f === c.groupPath ? "&#9632; " + esc(tr(I, "Stop")) : val === "" ? "Tap to start" : esc(val) + " s") + "</div>";
+    var ph = { text: tr(I, "Tap to type"), number: "0", date: tr(I, "Pick a date"), datetime: tr(I, "Pick a date"), list: tr(I, "Select..."), scanner: tr(I, "Scan"), timenow: "Tap for the time", phone: "Phone number", currency: "$0.00" }[c.type] || "";
+    return '<div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1"' + (c.settings && c.settings.multiline ? ' style="min-height:64px;white-space:pre-wrap"' : "") + ">" + (val === "" ? esc(ph) : esc(shown)) + "</div>";
+  }
+  function span(c, cols, sz) { var L = layoutFor(c, sz), sp = L.span; if (sp === undefined || sp === -1 || sp >= cols) return "grid-column:1/-1"; var st = typeof L.start === "number" ? "grid-column-start:" + L.start + ";" : ""; return st + "grid-column-end:span " + Math.max(1, sp) + (L.rowspan > 1 ? ";grid-row-end:span " + L.rowspan : "") + (L.alignself ? ";align-self:" + L.alignself : ""); }
+  function branches(n) { var br = [{ c: n.c, ci: n.ci, kids: [] }]; n.kids.forEach(function (k) { if (k.c.cmd === "else" || k.c.cmd === "elseif") br.push({ c: k.c, ci: k.ci, kids: [] }); else br[br.length - 1].kids.push(k); }); return br; }
+  function takeBranch(it, br) { for (var i = 0; i < br.length; i++) { var b = br[i]; if (b.c.cmd === "else") return b; try { if (it.expr(b.c.test, {})) return b; } catch (e) { } } return null; }
+  function rowKey(an, i) { return an + "|" + i; }
+  function cellHtml(I, it, n, cols, G, row) {
+    var c = n.c, sz = I.size, a = ' data-ci="' + n.ci + '"' + (row ? ' data-row="' + esc(rowKey(row.an, row.i)) + '"' : "") + ' style="' + span(c, cols, sz) + '"', bad = I.showReq && c.cmd === "field" && c.required === "Y" && String(G[c.groupPath] === undefined ? "" : G[c.groupPath]).trim() === "";
+    switch (c.cmd) {
+      case "field":
+        if (c._ih || (I.acHide && I.acHide[c.groupPath])) return "";
+        var vr = c.variant || "", lab = vr === "notitle" ? "" : '<div class="lab' + (vr === "mediumtitle" ? " lm" : vr === "largetitle" ? " ll" : "") + '">' + (c.text === undefined || c.text === "" ? esc(c.groupPath) : resolve(c.text, G, it)) + (c.required === "Y" ? ' <span class="rq">*</span>' : "") + "</div>";
+        if (c._cf && c._cf.rules && c._cf.rules.length) return cfCell(c, "cell" + (c.readonly === "Y" || I.ro ? " ro" : "") + (bad ? " ta-bad" : ""), a, lab, fieldBody(I, it, c, G) + (c.help ? '<div class="hp">' + esc(plain(c.help, I.lang)) + "</div>" : ""), G[c.groupPath]);
+        return '<div class="cell' + (c.readonly === "Y" || I.ro ? " ro" : "") + (bad ? " ta-bad" : "") + '"' + a + ">" + lab + fieldBody(I, it, c, G) + (c.help ? '<div class="hp">' + esc(plain(c.help, I.lang)) + "</div>" : "") + "</div>";
+      case "heading":
+        var hs = (c.settings && c.settings.color ? "color:" + esc(c.settings.color) + ";" : "") + (c.settings && c.settings.textalign ? "text-align:" + esc(c.settings.textalign) + ";" : "");
+        return '<div class="cell"' + a + '><div class="hd h-' + esc(c.type || "") + '" style="' + hs + '">' + resolve(c.text, G, it) + "</div></div>";
+      case "html": return '<div class="cell"' + a + ">" + resolve(c.text, G, it) + "</div>";
+      case "goTo": return '<div class="cell tile"' + a + '><div class="tilebtn" style="' + (c.settings && c.settings.color ? "background:" + esc(c.settings.color) + ";color:#fff" : "") + '">' + esc(plain(c.text || "Next Page", I.lang)) + "<span>&#8594;</span></div></div>";
+      case "target": return '<div class="ta-target" data-target="' + esc(c.name || "") + '"></div>';
+      case "setError": return '<div class="cell"' + a + '><div style="color:#C62828;font-weight:700">' + (c.message ? resolve(c.message, G, it) : "&#9888; " + esc(plain(c.text, I.lang))) + "</div></div>";
+      case "changeStatus": case "button":
+        if (I.ro) return "";
+        var rf = (c.settings || {}).renderfunction, body = null, t = resolve(c.text, G, it);
+        if (rf) { var q = { qSettings: {} }; if ((c.settings || {}).extra !== undefined) q.qSettings.extra = c.settings.extra; body = runRf(I, it, c, rf, [t, q]); }
+        return '<div class="cell ta-act"' + a + ">" + (body !== null ? body : '<div class="submit" style="' + (c.settings && c.settings.color ? "background:" + esc(c.settings.color) : "") + '">' + esc(plain(t, I.lang)) + "</div>") + "</div>";
+      case "pageStart":
+        var prf = (c.settings || {}).renderfunction, tb = null, tt = resolve(c.text, G, it);
+        if (prf) tb = runRf(I, it, c, prf, [tt, settingsFor(I, c, "", G)]);
+        return '<div class="cell tile" data-ci="' + n.ci + '" data-go="' + n.ci + '" style="grid-column:1/-1;cursor:pointer">' + (tb !== null ? tb : '<div class="tilebtn">' + esc(plain(tt, I.lang)) + '<span style="color:#6B7480">&#8250;</span></div>') + "</div>";
+      case "sectionStart":
+        var L = layoutFor(c, sz), sc = Math.max(1, L.cols || 1), bg = c.settings && c.settings.color ? "background:" + esc(c.settings.color) + ";" : "", bc = c.settings && c.settings.bordercolor ? "border-color:" + esc(c.settings.bordercolor) + ";" : "";
+        return '<div class="cell" data-ci="' + n.ci + '" style="' + (cols > 1 && L.span && L.span !== -1 && L.span < cols ? span(c, cols, sz) : "grid-column:1/-1") + '"><div class="sec' + (L.border ? " b" : "") + '" style="' + bg + bc + (L.indent ? "margin-left:14px;" : "") + '">' + (c.text ? '<div class="hd" style="margin-bottom:6px">' + resolve(c.text, G, it) + "</div>" : "") + gridHtml(I, it, n.kids, sc, G, row) + "</div></div>";
+      case "dataGroupStart":
+        var an = c.arrayname || c.groupPath || ("Group" + n.ci), rows = Array.isArray(I.rec.data[an]) ? I.rec.data[an] : (I.rec.data[an] = []), gc = Math.max(1, +layoutFor(c, sz).cols || 1);
+        var h = rows.map(function (r, i) { var RG = {}; Object.keys(G).forEach(function (k) { RG[k] = G[k]; }); Object.keys(r).forEach(function (k) { RG[k] = r[k]; }); var rw = { an: an, i: i, r: r }, it2 = syncIt(I, RG, {}); return '<div class="ta-row"><div class="dgh">' + esc(tr(I, "Row")) + " " + (i + 1) + (I.ro ? "" : '<button type="button" class="ta-link ta-rm" data-rmrow="' + esc(rowKey(an, i)) + '">' + esc(plain(c.deletemsg, I.lang) || tr(I, "Remove row")) + "</button>") + "</div>" + gridHtml(I, it2, n.kids, gc, RG, rw) + "</div>"; }).join("");
+        return '<div class="cell" data-ci="' + n.ci + '" style="grid-column:1/-1"><div class="dgbox">' + (c.text ? '<div class="dgh">' + esc(plain(c.text, I.lang)) + "</div>" : "") + h + (I.ro ? "" : '<button type="button" class="tilebtn ta-add" data-addrow="' + esc(an) + '">+ ' + esc(plain(c.newmsg, I.lang) || tr(I, "Add row")) + "</button>") + "</div></div>";
+      case "countdown": return '<div class="cell"' + a + '><div class="submit" style="background:' + esc((c.settings && c.settings.countdowncolor) || "#0B3A63") + '">&#9203; ' + esc(plain(c.text, I.lang) || "Countdown") + "</div></div>";
+      default: return "";
+    }
+  }
+  function gridHtml(I, it, kids, cols, G, row) {
+    var h = "";
+    kids.forEach(function (n) {
+      if (n.c.cmd === "if") { var b = takeBranch(it, branches(n)); if (b) h += gridHtml(I, it, b.kids, cols, G, row).replace(/^<div class="g" style="--c:\d+">/, "").replace(/<\/div>$/, ""); return; }
+      if (n.c.cmd === "else" || n.c.cmd === "elseif") return;
+      h += cellHtml(I, it, n, cols, G, row);
+    });
+    return '<div class="g" style="--c:' + cols + '">' + h + "</div>";
+  }
+  function topCols(I, node) {
+    var L = node.c ? layoutFor(node.c, I.size) : {}, n = +L.cols || 0; if (n > 0) return n;
+    (function walk(kids) { kids.forEach(function (k) { if (k.c.cmd === "if") { walk(k.kids); return; } if (k.c.cmd === "else" || k.c.cmd === "elseif") return; var sp = +layoutFor(k.c, I.size).span; if (sp > n) n = sp; }); })(node.kids);
+    return Math.max(1, Math.min(n, 12));
+  }
+  /* While someone types, or while a finger is down, the screen must not be redrawn: a redraw removes the box they type in (which closes the phone's keyboard)
+     or the thing they are tapping. paint() then only notes that a redraw is due, and it runs when the editor closes or the tap is over. */
+  function editing(I) { if (I.edit && !I.el.contains(I.edit.el)) I.edit = null; return !!I.edit; }
+  function settle(I) { if (I.due && !I.press && !I.hold && !editing(I)) paint(I); }
+  function holdTaps(I) {
+    var tm = 0, up = function (ms) { clearTimeout(tm); tm = setTimeout(function () { I.press = false; settle(I); }, ms); };
+    I.el.addEventListener("pointerdown", function () { I.press = true; up(5000); /* in case the finger is never seen to lift */ }, true);
+    /* on a touch screen the old field loses focus after pointerup and just before the click, so wait for the click */
+    W.addEventListener("pointerup", function () { if (I.press) up(500); }, true);
+    W.addEventListener("pointercancel", function () { if (I.press) up(0); }, true);
+    I.el.addEventListener("click", function () { clearTimeout(tm); I.press = false; }, true);
+    I.el.addEventListener("click", function (e) {
+      /* iPhones keep the old field focused when something else is tapped: keep its answer first, without redrawing under the tap */
+      if (editing(I) && !I.edit.el.contains(e.target)) { I.press = true; I.edit.end(); I.press = false; }
+      onClick(I, e); settle(I);
+    });
+  }
+  /* keep the open field above the phone's keyboard and below the bar */
+  function inView(I) {
+    if (!editing(I)) return;
+    var v = W.visualViewport, top = v ? v.offsetTop : 0, h = v ? v.height : W.innerHeight, b = I.edit.el.getBoundingClientRect(), barH = (I.el.querySelector(".ta-bar,.ta-slim") || { offsetHeight: 0 }).offsetHeight || 0, d = 0;
+    if (b.bottom > top + h - 12) d = b.bottom - (top + h - 12); if (b.top - d < top + barH + 8) d = b.top - (top + barH + 8);
+    if (d && W.scrollBy) W.scrollBy(0, d);
+    if (I.edit.fit) I.edit.fit();
+  }
+  function netChip(I) { var n = I.el.querySelector(".ta-net"), on = !(W.navigator && W.navigator.onLine === false); if (n) { n.className = "ta-net " + (on ? "on" : "off"); n.textContent = tr(I, on ? "Online" : "Offline"); } }
+  function paint(I) {
+    if (I.view !== "form" || !I.rec) { I.due = false; return; }
+    if (I.press || I.hold || editing(I)) { I.due = true; netChip(I); return; }
+    I.due = false;
+    I.size = sizeNow();
+    var G = ctxG(I, null), it = syncIt(I, G, {}), node = I.root, title = I.A.cfg.name || plain(I.A.form.formname || "Form", I.lang);
+    I.stack = I.stack.filter(function (ci) { return !!find(I.root, ci); });
+    I.stack.forEach(function (ci) { var f = find(I.root, ci); if (f) { node = f; title = plain(resolve(f.c.text, G, it), I.lang); } });
+    var top = !I.stack.length, act = top && !I.ro && I.inv ? (I.inv.copy ? '<label class="ta-copyme"><input type="checkbox" data-copyme="1"' + (I.copyMe ? " checked" : "") + "> " + esc(tr(I, "Email me a copy of my answers")) + "</label>" : "") + '<div class="ta-acts"><button type="button" class="ta-pri" data-a="submit">' + esc(tr(I, "Submit")) + "</button></div>" : top && !I.ro ? '<div class="ta-acts">' + (I.rec.state === "draft" ? '<button type="button" class="ta-sec ta-del" data-a="deldraft">' + esc(tr(I, "Delete")) + "</button>" : "") + '<button type="button" class="ta-sec" data-a="save">' + esc(tr(I, "Save draft")) + '</button><button type="button" class="ta-pri" data-a="submit">' + esc(tr(I, "Submit")) + "</button></div>" : "";
+    var ro = I.ro ? '<div class="ta-ro">' + esc(tr(I, "Read only: this record was sent.")) + ' <button type="button" class="ta-link" data-a="copy">' + esc(tr(I, "Copy to a new record")) + "</button></div>" : "";
+    /* with no bar: a page without a heading of its own shows its name, and the main menu gets its way back to the records at the end */
+    var slim = !barOn(I), k0 = node.kids[0] && node.kids[0].c, nm = slim && !top && !(k0 && (k0.cmd === "html" || k0.cmd === "heading")) ? '<h1 class="ta-name">' + esc(title) + "</h1>" : "";
+    if (slim && top && !I.inv) act += '<div class="ta-foot"><button type="button" class="ta-link" data-a="back">&#8249; ' + esc(tr(I, "Back to my records")) + "</button></div>";
+    var sc = I.el.querySelector(".ta-body"), keep = sc ? sc.scrollTop : 0, same = I.lastNode === node;
+    var foc = W.TABMAP && I.mapUi ? document.activeElement : null; /* taking the page down drops the focus */
+    I.el.innerHTML = bar(I, title, !(I.inv && top)) + '<div class="ta-body ph-body sz-' + I.size + '">' + ro + nm + gridHtml(I, it, node.kids, topCols(I, node), G, null) + act + "</div>";
+    I.lastNode = node;
+    spin(I);
+    if (W.TABMAP) W.TABMAP.place(I, foc); /* the live map (rt_map.js), only in apps that have one */
+    var nb = I.el.querySelector(".ta-body"); if (nb && same) nb.scrollTop = keep;
+    if (I.target) { var tg = I.el.querySelector('[data-target="' + I.target.replace(/"/g, "") + '"]'); I.target = ""; if (tg && tg.scrollIntoView) tg.scrollIntoView({ block: "start" }); }
+  }
+  function find(node, ci) { for (var k = 0; k < node.kids.length; k++) { var n = node.kids[k]; if (n.ci === ci) return n; var r = find(n, ci); if (r) return r; } return null; }
+  function rowFor(I, cell) { var k = cell && cell.getAttribute("data-row"); if (!k) return null; var p = k.lastIndexOf("|"), an = k.slice(0, p), i = +k.slice(p + 1), r = (I.rec.data[an] || [])[i]; return r ? { an: an, i: i, r: r } : null; }
+  /* ---------- conditional formatting: the field's bands, as the builder set them (first match wins) ---------- */
+  function cfKind(c) { if (!c || c.cmd !== "field" || /^(photo|signature|audio|location|stopwatch)$/.test(c.type || "")) return ""; if (/^(number|integer|currency|signed|decimal)$/.test(c.type || "")) return "num"; if (/^(date|datetime)$/.test(c.type || "")) return "date"; return "text"; }
+  function cfNum(v) { var s = String(v === undefined || v === null ? "" : v).replace(/,/g, "").trim(); return s !== "" && isFinite(+s) ? +s : NaN; }
+  function cfDay(v) { var s = String(v || "").trim(), m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s), d; if (m) d = new Date(+m[1], +m[2] - 1, +m[3]); else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s))) { var y = +m[3]; if (y < 100) y += 2000; d = new Date(y, +m[1] - 1, +m[2]); } else { d = new Date(s); if (isNaN(d)) return NaN; d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); } return isNaN(d) ? NaN : Math.round(d.getTime() / 864e5); }
+  function cfMatch(kind, r, v) {
+    var s = v === undefined || v === null ? "" : String(v), blank = s.trim() === "", a = r.a === undefined ? "" : String(r.a), b = r.b === undefined ? "" : String(r.b);
+    if (r.op === "blank") return blank; if (blank) return false; if (r.op === "notblank") return true;
+    if (kind === "num") { var x = cfNum(s); if (isNaN(x)) return false; if (r.op === "range") return (a === "" || x >= cfNum(a)) && (b === "" || x <= cfNum(b)) && (a !== "" || b !== ""); if (r.op === "eq") return a !== "" && x === cfNum(a); if (r.op === "ne") return a !== "" && x !== cfNum(a); return false; }
+    if (kind === "date") { var t0 = new Date(), t = Math.round(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()).getTime() / 864e5), dd = cfDay(s); if (isNaN(dd)) return false; if (r.op === "before") return dd < t; if (r.op === "after") return dd > t; if (r.op === "today") return dd === t; if (r.op === "within") { var n = cfNum(a); return !isNaN(n) && Math.abs(dd - t) <= n; } return false; }
+    if (r.op === "eq") return s === a; if (r.op === "ne") return s !== a; if (a === "") return false;
+    if (r.op === "contains") return s.indexOf(a) >= 0; if (r.op === "notcontains") return s.indexOf(a) < 0; if (r.op === "begins") return s.indexOf(a) === 0; if (r.op === "ends") return s.length >= a.length && s.slice(s.length - a.length) === a; return false;
+  }
+  function cfBand(c, v) { var cf = c && c._cf, k = cfKind(c); if (!cf || !k || !cf.rules || !cf.rules.length) return null; for (var i = 0; i < cf.rules.length; i++) if (cfMatch(k, cf.rules[i], v)) return { i: i, r: cf.rules[i] }; return null; }
+  function cfTint(hex, a) { var n = parseInt(String(hex || "#6B7280").slice(1), 16); if (isNaN(n)) n = 0x6B7280; var f = function (x) { return Math.round(x + (255 - x) * a); }; return "#" + ((1 << 24) + (f(n >> 16 & 255) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1); }
+  function cfCell(c, cls, a, lab, body, v) {
+    var hit = cfBand(c, v); if (!hit) return '<div class="' + cls + '"' + a + ">" + lab + body + "</div>";
+    var s = c._cf.show || {}, col = /^#[0-9a-f]{6}$/i.test(hit.r.color || "") ? hit.r.color : "#6B7280", chip = '<span class="ta-cfchip" style="background:' + col + '">' + (hit.r.svg || "") + "<span>" + esc(hit.r.name || "") + "</span></span>";
+    if (s.label && lab) lab = lab.replace('<div class="lab', '<div style="color:' + col + '" class="ta-cflab lab');
+    if (s.field !== false) body = '<div class="ta-cfval" style="--cfc:' + col + ";--cfbg:" + cfTint(col, 0.86) + '">' + body + "</div>";
+    if (s.badge !== false) body += '<div class="ta-cfbadge">' + chip + "</div>";
+    if (s.row) { cls += " ta-cfrow"; a = a.replace('style="', 'style="--cfc:' + col + ";--cfbg:" + cfTint(col, 0.9) + ";"); }
+    return '<div class="' + cls + '"' + a + ">" + lab + body + "</div>";
+  }
+  function getV(I, c, row) { var v = row ? row.r[c.groupPath] : I.rec.data[c.groupPath]; return v === undefined || v === null ? "" : v; }
+  function setV(I, c, row, v) { var old = getV(I, c, row); if (row) row.r[c.groupPath] = v; else I.rec.data[c.groupPath] = v; if (c.groupPath === "UserLanguage" && v) I.lang = v; if (String(old) !== String(v)) changed(I, c, row); paint(I); }
+
+  /* ---------- taps ---------- */
+  function onClick(I, e) {
+    if (e.target.closest(".ta-mapc")) return; /* the map answers its own taps */
+    var a = e.target.closest("[data-a]");
+    if (a) {
+      var k = a.dataset.a;
+      if (k === "new") { newRecord(I); return; }
+      if (k === "invnew") { if (I.inv && I.inv.multi) inviteFresh(I); return; }
+      if (k === "user") { var n = W.prompt ? W.prompt(tr(I, "Your name"), I.user || "") : null; if (n !== null && n !== undefined) { I.user = String(n).trim(); try { localStorage.setItem("tabapp-" + I.ns + "-user", I.user); } catch (er) { } showHome(I); } return; }
+      if (k === "flush") { flush(I); return; }
+      if (k === "dl") { I.store.all().then(function (L) { download("records_" + (I.A.form.formid || "app") + ".json", JSON.stringify(L.map(function (r) { return payload(r, I.A); }), null, 1)); }); return; }
+      if (k === "back") { if (I.stack.length) { I.stack.pop(); paint(I); return; } if (I.inv) return; var leave = function () { if (I.ro) return showHome(I); return saveDraft(I, true).then(function () { showHome(I); }); }; leave(); return; }
+      if (k === "save") { saveDraft(I); return; }
+      if (k === "deldraft") { var rid = I.rec && I.rec.id; ask(I, "", tr(I, "Delete this draft?"), [tr(I, "Delete"), tr(I, "Cancel")]).then(function (n) { if (n !== 1 || !rid) return; I.rec = null; I.store.del(rid).then(function () { showHome(I); }); }); return; }
+      if (k === "csv") { I.store.all().then(function (L) { download("records_" + (I.A.form.formid || "app") + ".csv", toCsv(I, L), "text/csv"); }); return; }
+      if (k === "home") { showHome(I); return; }
+      if (k === "submit") { (I.chain || Promise.resolve()).then(function () { return submit(I, ""); }); return; }
+      if (k === "copy") { var d = clone(I.rec.data); newRecord(I, d); return; }
+    }
+    var op = e.target.closest("[data-open]"); if (op) { openRecord(I, op.dataset.open); return; }
+    if (I.view !== "form" || !I.rec) return;
+    var add = e.target.closest("[data-addrow]"); if (add) { var an = add.dataset.addrow; (I.rec.data[an] = I.rec.data[an] || []).push({}); I.rec.dirty = true; paint(I); return; }
+    var rm = e.target.closest("[data-rmrow]"); if (rm) { var k2 = rm.dataset.rmrow, p = k2.lastIndexOf("|"), an2 = k2.slice(0, p), ix = +k2.slice(p + 1); ask(I, "", plain(((I.groups[an2] || {}).c || {}).deletemsg, I.lang) || tr(I, "Remove row") + " " + (ix + 1) + "?", [tr(I, "Delete"), tr(I, "Cancel")]).then(function (b) { if (b === 1) { I.rec.data[an2].splice(ix, 1); I.rec.dirty = true; paint(I); } }); return; }
+    if (e.target.closest("input,select,textarea,audio,.ta-choices")) return;
+    var cell = e.target.closest(".cell[data-ci]"); if (!cell) return;
+    var ci = +cell.dataset.ci, c = I.A.form.cmds[ci], row = rowFor(I, cell);
+    var go = e.target.closest("[data-go]"); if (go && c.cmd === "pageStart") { I.stack.push(ci); paint(I); var b = I.el.querySelector(".ta-body"); if (b) b.scrollTop = 0; return; }
+    if (I.ro) return;
+    if (c.cmd === "button") { var dg = row ? row.an : "", nm = c.name || ""; runOn(I, ["*button_" + nm + "_" + dg, "*button_" + nm + "_", "*button_" + nm], [], row); return; }
+    if (c.cmd === "changeStatus") { (I.chain || Promise.resolve()).then(function () { return submit(I, c.target || ""); }); return; }
+    if (c.cmd === "goTo") { if (c.type === "nextPage") { var pages = []; (function walk(n) { n.kids.forEach(function (x) { if (x.c.cmd === "pageStart") pages.push(x.ci); walk(x); }); })(I.root); var cur = I.stack[I.stack.length - 1], j = pages.indexOf(cur); if (j >= 0 && j + 1 < pages.length) { I.stack[I.stack.length - 1] = pages[j + 1]; paint(I); } } else { I.target = c.target || ""; paint(I); } return; }
+    if (c.cmd !== "field" || c.readonly === "Y") return;
+    var stp = e.target.closest("[data-step]"), bi = e.target.closest("[data-bi]");
+    if (!bi && c.list && c.list.length > 1 && c.type === "buttonlist") { var hx = choiceAt(I, e.target, cell, c); if (hx >= 0) bi = { dataset: { bi: String(hx) } }; }
+    if (stp) { var nv = Number(getV(I, c, row) || 0), d2 = stp.dataset.step; setV(I, c, row, String(d2 === "neg" ? -nv : nv + Number(d2))); return; }
+    if (bi && c.list) { var x = c.list[+bi.dataset.bi]; if (!x) return; var curv = String(getV(I, c, row)), v = String(x.value); if (c.settings && c.settings.multi) { var arr = curv ? curv.split(",") : [], q = arr.indexOf(v); if (q >= 0) arr.splice(q, 1); else arr.push(v); setV(I, c, row, arr.join(",")); } else setV(I, c, row, curv === v ? "" : v); return; }
+    openEditor(I, c, row, cell);
+  }
+  /* a look from the form's own library has no data-bi: match the tapped item by its words */
+  function choiceAt(I, t, stop, c) {
+    var norm = function (x) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().toLowerCase(); };
+    var keys = (c.list || []).map(function (x) { return [norm(plain(x.text === undefined ? x.value : x.text, I.lang)), norm(x.value)]; });
+    var all = norm(stop && stop.textContent), shown = keys.filter(function (k) { return k[0] && all.indexOf(k[0]) >= 0; }).length; if (shown < 2) return -1; /* a look showing only the picked value: open the picker instead */
+    for (var n = t, hops = 0; n && n.nodeType === 1 && hops < 6; n = n.parentElement, hops++) {
+      var w = norm(n.textContent); if (w) { for (var i = 0; i < keys.length; i++) if (w === keys[i][0] || w === keys[i][1]) return i; }
+      if (n === stop) break;
+    }
+    return -1;
+  }
+  function onChange(I, e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-copyme")) { I.copyMe = !!t.checked; return; } if (!t || !t.dataset || t.dataset.tf === undefined) return; }
+  /* ON *editor_Field runs before a field opens; a list takes its choices from args(1).qList */
+  function openEditor(I, c, row, cell) {
+    var m = { qList: (c.list || []).map(function (x) { return { text: x.text === undefined ? x.value : x.text, value: x.value }; }), qValue: getV(I, c, row), qTitle: c.text || "" };
+    var hasEd = I.parsed && findFn(I.parsed, ["*editor_" + c.groupPath]);
+    var go = function () {
+      if (I.view !== "form" || !I.rec) return;
+      settle(I); if (editing(I)) return; /* another field was opened while this one's handler ran */
+      var choices = hasEd && Array.isArray(m.qList) ? m.qList.map(function (x) { return x && typeof x === "object" ? { text: x.text === undefined ? x.value : x.text, value: x.value } : { text: x, value: x }; }) : null;
+      var cl = I.el.querySelector('.cell[data-ci="' + cell.dataset.ci + '"]' + (row ? '[data-row="' + rowKey(row.an, row.i).replace(/"/g, "") + '"]' : ":not([data-row])")) || cell;
+      editField(I, c, row, cl, choices);
+    };
+    if (hasEd) runOn(I, ["*editor_" + c.groupPath], [m], row).then(go); else go();
+  }
+  function editField(I, c, row, cell, choices) {
+    var t = c.type, v = getV(I, c, row);
+    if (t === "photo") return pickFile(I, "image/*", true, function (f) { shrinkPhoto(f, 1600).then(function (u) { setV(I, c, row, u); }); });
+    if (t === "audio") return recordAudio(I, function (u) { setV(I, c, row, u); });
+    if (t === "signature") return signPad(I, plain(c.text || "", I.lang), function (u) { setV(I, c, row, u); });
+    if (t === "location") return gpsNow(I).then(function (p) { if (p.latitude !== "") setV(I, c, row, p.latitude + ", " + p.longitude); });
+    if (t === "timenow" && !(c.settings && c.settings.countdownduration)) return setV(I, c, row, TPL.BUILTINS.dateToFormat(new Date(), "MM/dd/yyyy h:mm AM"));
+    if (t === "stopwatch") { if (I.sw && I.sw.f === c.groupPath) { var secs = Math.round((Date.now() - I.sw.t) / 1000); I.sw = null; setV(I, c, row, String(secs)); } else { I.sw = { f: c.groupPath, t: Date.now() }; paint(I); } return; }
+    if (t === "scanner") return scan(I, function (s) { if (s !== null) setV(I, c, row, s); });
+    if (!row && t === "text" && I.ac && I.ac[c.groupPath]) return addrField(I, c, cell, I.ac[c.groupPath]);
+    var box = cell.querySelector("[data-ed]") || cell, ctl, opts = choices || c.list || [];
+    var shut = function (el) { if (I.edit && I.edit.el === el) I.edit = null; };
+    var olbl = function (x) { return esc(plain(x.text === undefined ? x.value : x.text, I.lang)); };
+    if ((t === "list" || t === "buttonlist") && opts.length && c.settings && c.settings.multi) {
+      var w = document.createElement("div"), sel = String(v || "") ? String(v).split(",") : [], ended = false; w.className = "ta-choices";
+      w.innerHTML = opts.map(function (x, i) { return '<label class="ta-ch"><input type="checkbox" data-ix="' + i + '"' + (sel.indexOf(String(x.value)) >= 0 ? " checked" : "") + "> " + olbl(x) + "</label>"; }).join("") + '<div class="ta-chbar"><button type="button" class="ta-chdone">Done</button></div>'; I.edit = { el: w, end: function () { endIt(); } };
+      var endIt = function () { if (ended) return; ended = true; shut(w); if (!I.rec) return; var out = []; w.querySelectorAll("input[data-ix]").forEach(function (b) { if (b.checked) out.push(String(opts[+b.dataset.ix].value)); }); setV(I, c, row, out.join(",")); };
+      w.addEventListener("click", function (e) { e.stopPropagation(); if (e.target.closest(".ta-chdone")) endIt(); });
+      w.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); endIt(); } if (e.key === "Escape") { ended = true; shut(w); paint(I); } });
+      box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.appendChild(w); var f1 = w.querySelector("input"); if (f1) f1.focus(); return;
+    }
+    if (t === "list" || (t === "buttonlist" && opts.length)) { ctl = document.createElement("select"); ctl.size = Math.min(opts.length + 1, 10); ctl.innerHTML = '<option value="">(none)</option>' + opts.map(function (x) { return '<option value="' + esc(x.value) + '"' + (String(x.value) === String(v) ? " selected" : "") + ">" + olbl(x) + "</option>"; }).join(""); }
+    else { ctl = document.createElement(c.settings && c.settings.multiline ? "textarea" : "input"); if (ctl.tagName === "INPUT") ctl.type = t === "number" || t === "integer" || t === "currency" || t === "signed" ? "number" : t === "date" ? "date" : t === "datetime" ? "datetime-local" : t === "phone" ? "tel" : "text"; if (ctl.tagName === "INPUT" && ctl.type === "number") { ctl.inputMode = "decimal"; ctl.step = "any"; } ctl.value = t === "date" ? toIso(v) : v; ctl.spellcheck = true; }
+    ctl.className = "ta-in";
+    var done = false, fin = function () { if (done) return; done = true; shut(ctl); if (!I.rec) return; var nv = ctl.value; if (t === "date" && nv) nv = fromIso(nv); setV(I, c, row, nv); };
+    ctl.addEventListener("blur", fin); ctl.addEventListener("change", function () { if (ctl.tagName === "SELECT") fin(); });
+    ctl.addEventListener("keydown", function (e) { if (e.key === "Enter" && ctl.tagName !== "TEXTAREA") { e.preventDefault(); ctl.blur(); } if (e.key === "Escape") { done = true; shut(ctl); paint(I); } });
+    I.edit = { el: ctl, end: fin };
+    box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.appendChild(ctl); ctl.focus();
+    if (ctl.tagName === "INPUT" && /^(date|datetime-local)$/.test(ctl.type) && typeof ctl.showPicker === "function") { try { ctl.showPicker(); } catch (er) { } }
+  }
+  /* ---------- address search: matches drop down while someone types ----------
+     The settings are on a comment line of the form's own TPL, and @tabAdrHints there finds the matches; this part waits for a
+     pause in the typing, asks one thing at a time, drops late answers and draws the list. The box people type in is never
+     redrawn, so the phone's keyboard stays open. */
+  function acRead(I) {
+    I.ac = {}; I.acHide = {}; I.acMem = {}; I.acBusyTo = 0;
+    var tag = "' >>> Address search (Transform App Builder): ";
+    String(I.A.src).split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l.indexOf(tag) !== 0) return; try { var o = JSON.parse(l.slice(tag.length)); if (o.src && o.pick && o.hits && o.fn) { I.ac[o.src] = o; I.acHide[o.pick] = 1; } } catch (e) { } });
+    try { I.acNear = localStorage.getItem("tabapp-" + I.ns + "-near") || ""; } catch (e) { I.acNear = ""; }
+  }
+  function acPlain(s) { return String(s || "").toLowerCase().replace(/[.,;-]+/g, " ").replace(/\s+/g, " ").trim(); }
+  /* about where the person is, to about ten miles, so near streets come first: only from a position the app already may use */
+  function acNearNow(I) { var g = I.gps; if (g && g.latitude !== "" && isFinite(+g.latitude)) return (+g.latitude).toFixed(1) + "," + (+g.longitude).toFixed(1); return I.acNear || ""; }
+  function acHints(I, q, cfg) {
+    var it; try { it = I.acIt = I.acIt || new TPLA.Interp(I.A.src, null, {}); } catch (e) { return Promise.resolve({ n: 0, st: "err", list: [] }); }
+    it.G = {}; it.depth = 0;
+    return it.run("@tabAdrHints", [q, acNearNow(I), cfg.url || "", cfg.where || "na"]).then(function (s) { var o = JSON.parse(s); if (!Array.isArray(o.list)) o.list = []; return o; }).catch(function () { return { n: 0, st: "err", list: [] }; });
+  }
+  function addrField(I, c, cell, cfg) {
+    var box = cell.querySelector("[data-ed]") || cell, old = String(getV(I, c, null)), id = "taAc" + cell.dataset.ci, w = document.createElement("div");
+    w.className = "ta-ac";
+    w.innerHTML = '<input type="text" class="ta-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">' +
+      '<div class="ta-acp" hidden><ul id="' + id + '" role="listbox"></ul><div class="ta-acs" role="status" aria-live="polite"></div><div class="ta-acf"></div></div>';
+    var inp = w.querySelector("input"), pan = w.querySelector(".ta-acp"), ul = w.querySelector("ul"), say = w.querySelector(".ta-acs"), body = I.el.querySelector(".ta-body");
+    inp.setAttribute("aria-label", plain(c.text || c.groupPath, I.lang)); inp.value = old; ul.setAttribute("aria-label", tr(I, "Matching addresses")); w.querySelector(".ta-acf").textContent = tr(I, "Addresses from OpenStreetMap contributors");
+    var items = [], hi = -1, timer = 0, flying = false, over = false, hold = false, holdT = 0, shownFor = "", lastQ = acPlain(old);
+    function enough(q) { return q.length > 3 && q.replace(/[^a-z\u00c0-\u024f]/g, "").length > 2; }
+    function draw(msg) {
+      ul.innerHTML = items.map(function (x, i) { var sub = x.x === 1 ? tr(I, "That number isn't on the map") : x.x === 2 ? tr(I, "Street only") : x.nm || ""; return '<li role="option" id="' + id + "_" + i + '" data-ac="' + i + '" aria-selected="' + (i === hi) + '">' + esc(x.t) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</li>"; }).join("");
+      say.textContent = msg || ""; say.hidden = !msg; pan.hidden = !items.length && !msg;
+      inp.setAttribute("aria-expanded", String(!pan.hidden && !!items.length)); mark(); fit();
+    }
+    function mark() {
+      ul.querySelectorAll("li").forEach(function (li, i) { li.setAttribute("aria-selected", String(i === hi)); });
+      if (hi >= 0) { inp.setAttribute("aria-activedescendant", id + "_" + hi); var li = ul.children[hi]; if (li && li.offsetTop !== undefined) { if (li.offsetTop < pan.scrollTop) pan.scrollTop = li.offsetTop; else if (li.offsetTop + li.offsetHeight > pan.scrollTop + pan.clientHeight) pan.scrollTop = li.offsetTop + li.offsetHeight - pan.clientHeight; } } else inp.removeAttribute("aria-activedescendant");
+    }
+    /* the list ends above the keyboard */
+    function fit() { if (pan.hidden) return; var v = W.visualViewport, bot = v ? v.offsetTop + v.height : W.innerHeight, room = bot - inp.getBoundingClientRect().bottom - 12; pan.style.maxHeight = Math.max(132, Math.min(380, Math.round(room) || 380)) + "px"; }
+    function top() { var h = (I.el.querySelector(".ta-bar,.ta-slim") || { offsetHeight: 0 }).offsetHeight || 0, d = cell.getBoundingClientRect().top - h - 8 - (W.visualViewport ? W.visualViewport.offsetTop : 0); if (d > 0 && ((W.innerHeight || 0) < 900 || W.innerHeight - inp.getBoundingClientRect().bottom < 320) && W.scrollBy) W.scrollBy(0, d); }
+    /* what is on screen narrows at once, before the next answer is in */
+    function narrow(q) {
+      var ws = q.split(" ").filter(function (x) { return x && !/^(blvd|rd|ln|ct|pkwy|pky|hwy|trl|wy|st|mt|ft|nw|ne|sw|se)$/.test(x); });
+      return items.filter(function (x) { var t = " " + acPlain(x.t + " " + (x.nm || "") + " " + (x.co || "")); return ws.every(function (y) { return t.indexOf(" " + y) >= 0; }); });
+    }
+    function show(r, q) {
+      items = r.list || []; hi = -1; shownFor = q;
+      var off = W.navigator && W.navigator.onLine === false;
+      if (/^err429/.test(r.st || "")) I.acBusyTo = Date.now() + 60000;
+      draw(items.length ? items.length + " " + tr(I, items.length === 1 ? "match" : "matches") : off ? tr(I, "No signal, so no matches. Type the whole address.") : /^err429/.test(r.st || "") ? tr(I, "The address search is busy. Type the whole address, or try again in a minute.") : /^err/.test(r.st || "") ? tr(I, "The address search didn't answer. Keep typing, or type the whole address.") : tr(I, "No match yet. Add the city, or keep what you typed."));
+    }
+    function look() {
+      timer = 0; if (over || flying) return; /* the answer on its way looks again when the text has moved on */
+      var q = acPlain(inp.value); if (!enough(q) || q === shownFor) return;
+      if (I.acMem[q]) return show(I.acMem[q], q);
+      if (W.navigator && W.navigator.onLine === false) return show({ list: [], st: "err" }, q);
+      if (Date.now() < I.acBusyTo) return show({ list: [], st: "err429" }, q);
+      flying = true;
+      acHints(I, inp.value, cfg).then(function (r) {
+        flying = false; if (r.st === "ok") I.acMem[q] = r; if (over) return;
+        if (acPlain(inp.value) === q) show(r, q); else if (!timer) look();
+      });
+    }
+    function typed() {
+      var q = acPlain(inp.value); if (q === lastQ) return; lastQ = q; hi = -1; clearTimeout(timer); timer = 0;
+      if (!enough(q)) { items = []; shownFor = ""; draw(q ? tr(I, "Keep typing: add the street name.") : ""); return; }
+      if (I.acMem[q]) return show(I.acMem[q], q);
+      items = narrow(q); shownFor = ""; draw(tr(I, "Looking for matches...")); timer = setTimeout(look, I.acWait || 350);
+    }
+    function close() { if (over) return false; over = true; clearTimeout(timer); clearTimeout(holdT); if (I.edit && I.edit.el === w) I.edit = null; if (body) body.style.paddingBottom = ""; return true; }
+    function pick(i) {
+      var x = items[i]; if (!x || over) return;
+      if (x.x === 2) { inp.value = " " + x.t; lastQ = acPlain(inp.value); items = []; hi = -1; shownFor = lastQ; clearTimeout(timer); draw(tr(I, "Now type the house number in front.")); inp.focus(); try { inp.setSelectionRange(0, 0); } catch (e) { } return; }
+      if (!close() || !I.rec) return;
+      var d = I.rec.data; d[cfg.hits] = JSON.stringify({ n: 1, st: "ok", say: "", list: [x] }); d[c.groupPath] = x.t; I.rec.dirty = true;
+      if (x.x === 0 && x.la !== "") { I.acNear = (+x.la).toFixed(1) + "," + (+x.lo).toFixed(1); try { localStorage.setItem("tabapp-" + I.ns + "-near", I.acNear); } catch (e) { } }
+      paint(I); runOn(I, [cfg.fn], ["pick", "1"], null).then(function () { if (I.rec && I.rec.data === d && d[cfg.hits] === "") delete d[cfg.hits]; }); runOn(I, ["*changedCatchAll"], [c.groupPath], null);
+    }
+    function fin() {
+      if (over) return; var q = acPlain(inp.value), v = inp.value.replace(/\s+/g, " ").trim();
+      /* the whole address was typed and it is the first match */
+      if (v !== old && shownFor === q && items[0] && items[0].e === 1) return pick(0);
+      close(); if (!I.rec) return; if (v === old) { paint(I); return; } setV(I, c, null, v);
+    }
+    w.addEventListener("pointerdown", function (e) { if (e.target === inp) return; hold = true; clearTimeout(holdT); holdT = setTimeout(function () { hold = false; }, 4000); });
+    w.addEventListener("mousedown", function (e) { if (e.target !== inp) e.preventDefault(); /* the box keeps the keyboard */ });
+    ["pointerup", "pointercancel"].forEach(function (n) { w.addEventListener(n, function () { clearTimeout(holdT); holdT = setTimeout(function () { hold = false; if (!over && document.activeElement !== inp) inp.focus(); }, 600); }); });
+    w.addEventListener("click", function (e) { e.stopPropagation(); var li = e.target.closest("[data-ac]"); if (li) pick(+li.dataset.ac); });
+    inp.addEventListener("input", typed);
+    inp.addEventListener("blur", function () { if (hold) return; fin(); });
+    inp.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!items.length) return; e.preventDefault(); if (pan.hidden) { pan.hidden = false; inp.setAttribute("aria-expanded", "true"); } hi = e.key === "ArrowDown" ? (hi + 1) % items.length : (hi <= 0 ? items.length : hi) - 1; mark(); return; }
+      if (e.key === "Enter") { e.preventDefault(); if (hi >= 0 && !pan.hidden) pick(hi); else fin(); return; }
+      if (e.key === "Escape") { if (!pan.hidden) { e.preventDefault(); pan.hidden = true; hi = -1; mark(); inp.setAttribute("aria-expanded", "false"); return; } if (close()) paint(I); }
+    });
+    I.edit = { el: w, end: fin, fit: fit };
+    box.innerHTML = ""; box.removeAttribute("data-ed"); box.classList.remove("ph"); box.style.padding = "0"; box.style.border = "0"; box.style.overflow = "visible"; box.appendChild(w);
+    cell.style.zIndex = "4"; /* over the fields below it, under the bar */ if (body) body.style.paddingBottom = "60vh";
+    inp.focus(); try { inp.setSelectionRange(old.length, old.length); } catch (e) { } top();
+    /* a position the person already lets this app use makes the near streets come first; nothing is asked for here */
+    try { if (!I.gps && W.navigator.permissions) W.navigator.permissions.query({ name: "geolocation" }).then(function (p) { if (p && p.state === "granted") gpsNow(I); }, function () { }); } catch (e) { }
+  }
+  function toIso(v) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v)); return m ? m[3] + "-" + pad2(+m[1]) + "-" + pad2(+m[2]) : String(v); }
+  function fromIso(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v)); return m ? m[2] + "/" + m[3] + "/" + m[1] : v; }
+  function toCsv(I, L) {
+    var keys = [], seen = {};
+    L.forEach(function (r) { Object.keys(r.data || {}).forEach(function (k) { var v = r.data[k]; if (!seen[k] && (v === null || typeof v !== "object") && !/^data:/.test(String(v))) { seen[k] = 1; keys.push(k); } }); });
+    function q(v) { v = v === undefined || v === null ? "" : String(v); if (/^data:/.test(v)) v = "(picture or recording)"; return /[",\r\n]/.test(v) || /^[=+\-@]/.test(v) ? '"' + (/^[=+\-@]/.test(v) ? "'" : "") + v.replace(/"/g, '""') + '"' : v; }
+    var head = ["id", "status", "state", "created", "sent", "user", "title"].concat(keys);
+    return [head.map(q).join(",")].concat(L.map(function (r) { return ["id", "status", "state", "created", "sent", "user", "title"].map(function (k) { return q(r[k]); }).concat(keys.map(function (k) { return q((r.data || {})[k]); })).join(","); })).join("\r\n") + "\r\n";
+  }
+  function download(name, text, type) { try { var b = new Blob([text], { type: type || "application/json" }), u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500); } catch (e) { } }
+  function pickFile(I, accept, cap, cb) { var f = document.createElement("input"); f.type = "file"; f.accept = accept; if (cap) f.setAttribute("capture", "environment"); f.onchange = function () { if (f.files && f.files[0]) cb(f.files[0]); }; f.click(); }
+  function shrinkPhoto(file, max) {
+    return new Promise(function (res) {
+      var rd = new FileReader(); rd.onload = function () { var u = rd.result, im = new Image(); im.onload = function () { try { var s = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL("image/jpeg", 0.8)); } catch (e) { res(u); } }; im.onerror = function () { res(u); }; im.src = u; }; rd.onerror = function () { res(""); }; rd.readAsDataURL(file);
+    });
+  }
+  function sheet(I, title, inner, buttons) { var d = document.createElement("div"); d.className = "ta-dlg"; d.innerHTML = '<div class="ta-box">' + (title ? "<h3>" + esc(title) + "</h3>" : "") + inner + '<div class="ta-btns">' + buttons.map(function (b, i) { return '<button type="button" data-n="' + i + '"' + (b[1] ? ' class="pri"' : "") + ">" + esc(b[0]) + "</button>"; }).join("") + "</div></div>"; document.body.appendChild(d); return d; }
+  function signPad(I, title, cb) {
+    var d = sheet(I, title || tr(I, "Sign here"), '<canvas class="ta-sig" width="600" height="220"></canvas>', [[tr(I, "Clear")], [tr(I, "Cancel")], [tr(I, "Done"), 1]]);
+    var cv = d.querySelector("canvas"), g = cv.getContext && cv.getContext("2d"), down = false, any = false, last = null;
+    if (g) { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.lineWidth = 3; g.lineCap = "round"; g.strokeStyle = "#111"; }
+    function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / (r.width || cv.width), (e.clientY - r.top) * cv.height / (r.height || cv.height)]; }
+    cv.addEventListener("pointerdown", function (e) { down = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
+    cv.addEventListener("pointermove", function (e) { if (!down || !g) return; var p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; any = true; });
+    cv.addEventListener("pointerup", function () { down = false; });
+    d.addEventListener("click", function (e) { var b = e.target.closest("button[data-n]"); if (!b) return; var n = +b.dataset.n; if (n === 0) { if (g) { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); } any = false; return; } d.remove(); if (n === 2 && any) { try { cb(cv.toDataURL("image/png")); } catch (er) { } } });
+  }
+  function recordAudio(I, cb) {
+    var nav = W.navigator; if (!nav || !nav.mediaDevices || !nav.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") return pickFile(I, "audio/*", true, function (f) { var rd = new FileReader(); rd.onload = function () { cb(rd.result); }; rd.readAsDataURL(f); });
+    nav.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var rec = new MediaRecorder(st), parts = []; rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+      rec.onstop = function () { st.getTracks().forEach(function (t) { t.stop(); }); var b = new Blob(parts, { type: rec.mimeType || "audio/webm" }), rd = new FileReader(); rd.onload = function () { cb(rd.result); }; rd.readAsDataURL(b); };
+      var d = sheet(I, tr(I, "Record"), '<div class="ta-msg">&#9679; ...</div>', [[tr(I, "Stop"), 1]]); rec.start();
+      d.addEventListener("click", function (e) { if (e.target.closest("button")) { d.remove(); rec.stop(); } });
+    }, function () { pickFile(I, "audio/*", true, function (f) { var rd = new FileReader(); rd.onload = function () { cb(rd.result); }; rd.readAsDataURL(f); }); });
+  }
+  /* barcode scan with the camera where the browser can read barcodes, otherwise typed */
+  function scan(I, cb) {
+    var nav = W.navigator, can = typeof W.BarcodeDetector !== "undefined" && nav && nav.mediaDevices && nav.mediaDevices.getUserMedia;
+    var d = sheet(I, tr(I, "Scan"), (can ? '<video class="ta-vid" playsinline muted></video>' : "") + '<input class="ta-in" type="text" placeholder="' + esc(tr(I, "Type it instead")) + '">', [[tr(I, "Cancel")], [tr(I, "OK"), 1]]), st = null, stop = false;
+    function end(v) { stop = true; if (st) st.getTracks().forEach(function (t) { t.stop(); }); d.remove(); cb(v); }
+    d.addEventListener("click", function (e) { var b = e.target.closest("button[data-n]"); if (!b) return; end(+b.dataset.n === 1 ? d.querySelector("input").value : null); });
+    if (!can) { d.querySelector("input").focus(); return; }
+    var vid = d.querySelector("video"), det; try { det = new W.BarcodeDetector(); } catch (e) { return; }
+    nav.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) { st = s; vid.srcObject = s; vid.play(); (function loop() { if (stop) return; det.detect(vid).then(function (r) { if (r && r[0] && r[0].rawValue) end(r[0].rawValue); else setTimeout(loop, 250); }, function () { setTimeout(loop, 400); }); })(); }, function () { });
+  }
+
+  return { boot: boot, tryTpl: tryTpl, webCall: webCall, Store: Store, BACKENDS: BACKENDS, payload: payload, resolve: resolve, tree: tree, stripComments: stripComments };
+})();
+if (typeof module !== "undefined") module.exports = TABRT;
