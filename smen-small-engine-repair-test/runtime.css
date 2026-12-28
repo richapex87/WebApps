@@ -1,0 +1,104 @@
+/* Eighteen67 Apps: PWA runtime styles (the builder's preview look, full screen) */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#F4F6F8;color:#1E2328;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color-scheme:light}
+.tabapp{display:flex;flex-direction:column;min-height:100%;max-width:960px;margin:0 auto;background:#F4F6F8}
+.ta-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));font-weight:600;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.ta-bar .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-back{background:transparent;border:0;color:inherit;font-size:28px;line-height:1;padding:0 8px 2px 0;cursor:pointer}
+.ta-net{font-size:11px;border-radius:9px;padding:2px 8px;background:rgba(255,255,255,.2)}.ta-net.off{background:#C62828;color:#fff}
+.ta-slim{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:env(safe-area-inset-top,0px) 12px 0;pointer-events:none}
+.ta-slim::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#F4F6F8;z-index:-1}
+.ta-slim .ta-net,.ta-slim .ta-spin{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 8px)}.ta-slim .ta-net.on{display:none}
+.ta-slim .ta-spin{right:92px;border-color:rgba(0,0,0,.18);border-top-color:#1E2328;background:#fff;box-shadow:0 0 0 4px #fff}
+.ta-slimback{pointer-events:auto;margin-top:8px;border:1px solid #C9CED5;background:#fff;color:#1E2328;border-radius:22px;min-height:44px;padding:8px 18px 8px 14px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.ta-test{font-size:11px;font-weight:700;border-radius:9px;padding:2px 8px;background:#FFB000;color:#1E2328}.ta-slim .ta-test{position:absolute;left:16px;top:calc(env(safe-area-inset-top,0px) + 8px);pointer-events:none}.ta-slim .ta-slimback+.ta-test{left:auto;right:92px}
+.ta-door{max-width:460px;margin:0 auto}.ta-door h2{font-size:22px;margin:8px 0 6px;text-align:center}.ta-door .hint{text-align:center;color:#3A4048;margin:0 0 14px}.ta-dt{font-size:17px;font-weight:600;text-align:center;margin:18px 0}.ta-door .ta-donemsg,.ta-door>p{text-align:center}.ta-dl{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}.ta-di{width:100%;box-sizing:border-box;font-size:18px;padding:13px;margin-bottom:4px}.ta-door .ta-big{margin-top:16px}.ta-door .ta-big[disabled]{opacity:.55}.ta-dsay{min-height:22px;font-size:14px;margin:12px 0}.ta-dsay.bad{color:#B42318;font-weight:600}.ta-dnum{font-size:20px}.ta-door>.ta-link{display:block;margin:18px auto 0;font-size:16px;min-height:44px}
+.ta-name{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:20px;line-height:1.25}.ta-slim+.ta-name{margin:12px 12px 0}
+.ta-spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:taSpin .8s linear infinite}
+@keyframes taSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ta-spin{animation:none}}
+.ta-body{flex:1;padding:12px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.ta-home h4{margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#6B7480;display:flex;gap:8px;align-items:center}
+.ta-big{display:block;width:100%;padding:16px;border:0;border-radius:10px;background:var(--ta-m,#0B3A63);color:var(--ta-mi,#fff);box-shadow:inset 0 0 0 1px var(--ta-ml,#0B3A63);font-size:17px;font-weight:700;cursor:pointer}
+.ta-rec{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 6px;border:1px solid #C9CED5;border-radius:8px;background:#fff;color:#1E2328;cursor:pointer;font:inherit}
+.ta-rec .rt{display:block;font-weight:600}.ta-rec .rd{display:block;font-size:12px;color:#6B7480}.ta-rec .re{color:#C62828}
+.ta-none{color:#8A929C;font-size:13px;padding:4px 2px}
+.ta-user{font-size:13px;color:#3A4048;margin-bottom:10px}
+.ta-link{background:none;border:0;color:#1F63D6;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;padding:0}
+.ta-foot{margin-top:22px;font-size:12px;color:#8A929C;text-align:center}
+/* the app's own buttons follow the theme: --ta-m the main color, --ta-mi the text on it, --ta-ml the same color dark enough for text on white. Apps exported before these existed keep the navy */
+.ta-acts{display:flex;gap:10px;margin-top:18px;align-items:stretch}
+.ta-acts button{flex:1 1 0;min-width:min-content;min-height:48px;padding:12px 8px;border-radius:9px;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer}
+.ta-pri{background:var(--ta-m,#0B3A63);color:var(--ta-mi,#fff);border:1px solid var(--ta-ml,#0B3A63)}.ta-sec{background:#fff;color:var(--ta-ml,#0B3A63);border:1px solid var(--ta-ml,#0B3A63)}
+.ta-ro{background:#FFF4D6;border:1px solid #E8C25A;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+.ta-row{border-top:1px solid #DDE1E6;padding-top:8px;margin-top:8px}.ta-row:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.ta-row .dgh{display:flex;justify-content:space-between;align-items:center}
+.ta-add{width:100%;margin-top:10px;justify-content:center;font:inherit;font-weight:600;color:var(--ta-ml,#0B3A63)}
+.ta-in{width:100%;min-height:40px;border:2px solid #1F63D6;border-radius:7px;padding:7px 9px;font:inherit;background:#fff;color:#1E2328}
+textarea.ta-in{min-height:90px}
+.ta-bad .inp{border-color:#C62828;background:#FFF2F2}
+.ta-media img{max-width:100%;border-radius:6px;display:block}.ta-media audio{width:100%}
+.ta-dlg{position:fixed;inset:0;z-index:50;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.ta-box{background:#fff;color:#1E2328;border-radius:12px;max-width:520px;width:100%;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+.ta-box h3{margin:0 0 8px;font-size:17px}.ta-msg{white-space:normal;margin-bottom:12px}
+.ta-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ta-btns button{padding:10px 16px;border-radius:8px;border:1px solid #9AA6B2;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.ta-btns button.pri{background:var(--ta-m,#0B3A63);border-color:var(--ta-ml,#0B3A63);color:var(--ta-mi,#fff)}
+.ta-sig{width:100%;height:auto;border:1px solid #C9CED5;border-radius:8px;touch-action:none;background:#fff;margin-bottom:10px}
+.ta-vid{width:100%;border-radius:8px;margin-bottom:8px;background:#000}
+.ta-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1E2328;color:#fff;padding:10px 16px;border-radius:20px;z-index:60;font-size:14px}
+.g{display:grid;grid-template-columns:repeat(var(--c,4),minmax(0,1fr));gap:10px 8px}
+.cell{min-width:0;position:relative;border-radius:8px}
+.sec{border-radius:10px;padding:8px}.sec.b{border:1px solid #C9CED5;background:#fff}
+.lab{font-size:13px;font-weight:600;color:#3A4048;margin-bottom:4px;overflow-wrap:anywhere}.lab .rq{color:#C42B1C}
+.lab.lm{font-size:15px}.lab.ll{font-size:18px}
+.hp{font-size:11.5px;color:#6B7480;margin-top:3px}
+.inp{min-height:40px;border:1px solid #C9CED5;border-radius:7px;background:#fff;padding:9px 10px;color:#1E2328;overflow-wrap:anywhere;cursor:pointer}
+.inp.ph{color:#9AA3AD}
+.cell.ro .inp{background:#ECEFF2;color:#6B7480;cursor:default}
+.stepb{border:1px solid #C9CED5;border-radius:6px;padding:9px 9px;font-size:13px;background:#fff;cursor:pointer}
+.bl{cursor:pointer}
+.blst{display:flex;flex-wrap:wrap;gap:6px}
+.blst .b{border:1px solid #9AA6B2;border-radius:7px;padding:8px 12px;background:#fff;cursor:pointer}
+.blst .b.on{background:#0B3A63;color:#fff;border-color:#0B3A63}
+.hd{font-weight:700;color:#1E2328;padding:4px 0;border-bottom:1px solid #D9DEE4}
+.hd.h-group{font-size:19px;border-top:3px solid #9AA3AD;border-bottom:0;padding-top:6px}.hd.h-section{font-size:16px;border-top:2px solid #9AA3AD;border-bottom:0;padding-top:5px}.hd.h-instructions{font-weight:400;font-style:italic;font-size:13px;border:0;color:#555}.hd.h-plain{font-weight:400;font-size:13px;border:0}.hd.h-small{font-size:14px;border:0}.hd.h-medium{font-size:17px;border:0}.hd.h-large{font-size:21px;border:0}.hd.h-warning{font-weight:400;font-size:13px;color:#C62828;border:0}.hd.h-sectionnospacer{font-size:16px}
+.tilebtn{display:flex;align-items:center;justify-content:space-between;padding:14px;border:1px solid #C9CED5;border-radius:8px;background:#fff;font-weight:600;cursor:pointer}
+.submit{background:#0B3A63;color:#fff;text-align:center;border-radius:8px;padding:13px;font-weight:700;cursor:pointer}
+.dgbox{border:1px dashed #9AA6B2;border-radius:10px;padding:8px;background:#FAFBFC}
+.dgbox .dgh{font-size:12px;font-weight:700;color:#6B7480;margin-bottom:6px}
+.ta-logo{height:30px;max-width:120px;object-fit:contain;border-radius:4px;flex:none}
+/* Delete: last, smaller and set apart, so a thumb on Submit or Save draft doesn't land on it */
+.ta-acts .ta-sec.ta-del{color:#B3261E;border-color:#B3261E;flex:0 0 auto;align-self:center;min-height:44px;margin-left:14px;padding:8px 12px;font-size:14px;font-weight:600}
+@media (max-width:359px){.ta-acts{gap:6px}.ta-acts button{font-size:14px;padding:12px 6px}.ta-acts .ta-sec.ta-del{margin-left:8px;font-size:13px}}
+.ta-done{text-align:center;padding-top:40px}.ta-donemsg{font-size:18px;font-weight:600;margin:0 0 18px}
+.ta-ac{position:relative}
+.ta-acp{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:21;background:#fff;color:#1E2328;border:1px solid #9AA6B2;border-radius:9px;box-shadow:0 10px 28px rgba(0,0,0,.24);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ta-acp ul{list-style:none;margin:0;padding:0}
+.ta-acp li{padding:11px 12px;min-height:46px;border-bottom:1px solid #E6E9ED;cursor:pointer;overflow-wrap:anywhere;line-height:1.35;font-weight:400}
+.ta-acp li small{display:block;color:#5B6470;font-size:12.5px}
+.ta-acp li[aria-selected=true],.ta-acp li:active{background:#E3EDFC}
+.ta-acs{padding:9px 12px;font-size:13.5px;color:#3A4048}.ta-acs[hidden]{display:none}
+.ta-acf{padding:0 12px 8px;font-size:11.5px;color:#5B6470}
+@media (hover:hover){.ta-acp li:hover{background:#F0F4FA}}
+/* several forms in one app */
+.ta-kit{color:inherit;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap;padding:4px 10px 4px 0}.ta-slim .ta-kit{pointer-events:auto;padding-top:12px;color:#1E2328}
+.ta-kf{display:flex;gap:12px;align-items:center;text-decoration:none;min-height:60px}.ta-kf img{border-radius:9px;flex:0 0 auto}.ta-kt{min-width:0}.ta-rec .ta-kn{color:#0B5CAD;font-weight:600}.ta-kf:focus-visible{outline:3px solid #1F5FBF;outline-offset:1px}
+/* Hand Off and Assign */
+.ta-hand{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ta-acth{flex-wrap:wrap}.ta-acth button[data-a=submit]{flex:1 1 100%;font-size:17px}
+.ta-handnote{margin:8px 2px 0;font-size:14px;color:#3A4048;text-align:center}
+.ta-from{background:#fff;border:1px solid #D5DAE0;border-left:5px solid var(--ta-ml,#0B3A63);border-radius:10px;padding:12px 14px;margin:0 0 14px;color:#14181D}.ta-from.late{border-left-color:#B3261E}
+.ta-from p{margin:4px 0;overflow-wrap:anywhere}.ta-from p>span{color:#4A525C;font-size:13px;margin-right:4px}.ta-ft{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px}.ta-from .ta-askt{font-weight:600;margin-top:10px}.ta-from .ta-acts{margin-top:10px}
+.ta-donenum{font-size:20px;margin:0 0 12px}.ta-log{max-height:55vh;overflow:auto;text-align:left}.ta-log p{margin:0;padding:8px 0;border-top:1px solid #E3E7EB;overflow-wrap:anywhere}.ta-log p:first-child{border-top:0}.ta-log small{color:#4A525C}
+/* numbered diagrams people tap (rt_zone.js) */
+.ta-zsvg.live{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.ta-zsvg.live [data-z],.ta-zsvg.live [data-zin],.ta-zl[data-z]{cursor:pointer}
+.ta-zsvg g:focus{outline:none}
+.ta-zsvg g:focus-visible .ta-zd{stroke:#111827;stroke-width:4.5}
+.ta-zl{border-radius:6px;padding:3px 5px;margin:0 -2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ta-zsay{font-size:14px;line-height:1.35;font-weight:600;text-align:center;color:#4A535E;padding:8px 6px 2px;overflow-wrap:anywhere}.ta-zsay.on{color:#1E2328;font-size:15px}
+.ta-zbad>div{outline:2px solid #C62828;outline-offset:1px}
+@media (hover:hover){.ta-zsvg.live g[data-z]:hover .ta-zd{stroke-width:3}.ta-zl[data-z]:not(.on):hover{background:#EEF2F7}}
+.tz-my g:focus-visible .ta-za.ta-zd{stroke-opacity:1}
+@media (hover:hover){.tz-my.live g[data-z]:not(.on):hover .ta-za{fill-opacity:.14}}
