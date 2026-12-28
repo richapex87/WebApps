@@ -177,7 +177,8 @@ var TABSKIN = (function () {
       D.forEach(function (d) { if (/^background(-color|-image)?$/.test(d[0])) bg = d[1]; }); var real = bg && known(bg, P); if (real && CRE.test(real)) { CRE.lastIndex = 0; O = stops(real, [[255, 255, 255, 1]]); N = stops(/var\(/.test(bg) ? real : swap(real, function (c) { return back(c, P); }), [arr(P.sf)]); } CRE.lastIndex = 0;
       D.forEach(function (d) { var p = d[0], v = d[1], w = v; if (/^--/.test(p)) return; var imp = /!important/.test(v) ? " !important" : ""; v = v.replace(/\s*!important/, "");
         if (/^background/.test(p)) w = swap(v, function (c) { return back(c, P); }); else if (p === "color") w = swap(v, function (c) { return words(c, N, O, P); }); else if (/^(border|outline)/.test(p)) w = swap(v, function (c) { return line(c, N, P, FIELD.test(sel)); }); else if (p === "box-shadow") w = swap(v, function (c) { return shade(c, N, P); }); else if (p === "fill" || p === "stroke") w = swap(v, function (c) { return draw(c, N, P); }); else if (p === "color-scheme") w = P.d ? "dark" : "light"; else return;
-        if (w !== v || p === "color-scheme") R.push(p + ":" + w + imp); });
+        /* every color, border and shadow goes in, changed or not: this copy outranks the app's own sheet, and a rule left out would lose to a plainer one that is in */
+        if (w !== v || !/^(border|outline)(-[a-z]+)*-(radius|collapse|spacing|offset|image)$/.test(p)) R.push(p + ":" + w + imp); });
       if (!R.length) return ""; return sel.split(",").map(function (s) { s = s.trim(); return /^(html|:root)$/.test(s) ? pre : /^html\b/.test(s) ? s.replace(/^html/, pre) : /^body\b/.test(s) ? pre + " " + s : pre + " " + s; }).join(",") + "{" + R.join(";") + "}";
     });
   }

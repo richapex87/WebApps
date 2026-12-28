@@ -913,9 +913,9 @@ var TABZONE = (function () {
 var TABTIME = (function () {
   "use strict";
   var WORDS = {
-    es: { "Tap for the time": "Toque para poner la hora", "Clear": "Borrar", "Done": "Listo", "Cancel": "Cancelar", "Hour": "Hora", "Minute": "Minuto", "AM or PM": "AM o PM", "Type the time": "Escriba la hora", "or type it, like": "o escriba, por ejemplo", "Day": "D\u00eda", "Today": "Hoy", "Yesterday": "Ayer", "Another day": "Otro d\u00eda", "Now": "Ahora", "Up": "Subir", "Down": "Bajar",
+    es: { "Tap for the time": "Toque para poner la hora", "Clear": "Borrar", "Done": "Listo", "Cancel": "Cancelar", "Hour": "Hora", "Minute": "Minuto", "AM or PM": "AM o PM", "Type the time": "Escriba la hora", "or type it, like": "o escriba, por ejemplo", "Which day?": "\u00bfQu\u00e9 d\u00eda?", "Today": "Hoy", "Yesterday": "Ayer", "Another day": "Otro d\u00eda", "Now": "Ahora", "Up": "Subir", "Down": "Bajar",
       "That isn't a time. Type it like": "Eso no es una hora. Escriba, por ejemplo", "Replace the time?": "\u00bfCambiar la hora?", "Saved time": "Hora guardada", "This time can't be edited. You can only set it to the time now.": "Esta hora no se puede editar. Solo se puede poner la hora actual.", "Use the time now": "Poner la hora actual", "Keep it": "Dejarla" },
-    fr: { "Tap for the time": "Touchez pour l'heure", "Clear": "Effacer", "Done": "Termine", "Cancel": "Annuler", "Hour": "Heure", "Minute": "Minute", "AM or PM": "AM ou PM", "Type the time": "Tapez l'heure", "or type it, like": "ou tapez, par exemple", "Day": "Jour", "Today": "Aujourd'hui", "Yesterday": "Hier", "Another day": "Un autre jour", "Now": "Maintenant", "Up": "Monter", "Down": "Descendre",
+    fr: { "Tap for the time": "Touchez pour l'heure", "Clear": "Effacer", "Done": "Termine", "Cancel": "Annuler", "Hour": "Heure", "Minute": "Minute", "AM or PM": "AM ou PM", "Type the time": "Tapez l'heure", "or type it, like": "ou tapez, par exemple", "Which day?": "Quel jour ?", "Today": "Aujourd'hui", "Yesterday": "Hier", "Another day": "Un autre jour", "Now": "Maintenant", "Up": "Monter", "Down": "Descendre",
       "That isn't a time. Type it like": "Ce n'est pas une heure. Tapez par exemple", "Replace the time?": "Remplacer l'heure ?", "Saved time": "Heure enregistr\u00e9e", "This time can't be edited. You can only set it to the time now.": "Cette heure ne peut pas \u00eatre modifi\u00e9e. Vous pouvez seulement mettre l'heure actuelle.", "Use the time now": "Mettre l'heure actuelle", "Keep it": "La garder" }
   };
   function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -975,7 +975,8 @@ var TABTIME = (function () {
   /* ---------- a window over the page ---------- */
   function frame(o, inner, name) {
     var d = document.createElement("div"), a = o.act || {}; d.className = "tt-dlg";
-    [["--ta-m", a.m], ["--ta-mi", a.i], ["--ta-ml", a.l]].forEach(function (x) { if (/^#[0-9a-f]{6}$/i.test(x[1] || "")) d.style.setProperty(x[0], x[1]); });
+    /* in an app with a theme the page has these already, and others for dark */
+    if (!document.documentElement.classList.contains("ks")) [["--ta-m", a.m], ["--ta-mi", a.i], ["--ta-ml", a.l]].forEach(function (x) { if (/^#[0-9a-f]{6}$/i.test(x[1] || "")) d.style.setProperty(x[0], x[1]); });
     d.innerHTML = '<div class="tt-box" role="dialog" aria-modal="true" aria-label="' + esc(name) + '">' + inner + "</div>";
     /* stays above the phone's keyboard */
     var v = window.visualViewport, fit = function () { d.style.top = v.offsetTop + "px"; d.style.bottom = "auto"; d.style.height = v.height + "px"; };
@@ -1036,7 +1037,7 @@ var TABTIME = (function () {
     var d = frame(o, '<div class="tt-top"><div class="tt-t"><b>' + esc(o.title || say("Type the time")) + '</b><span class="tt-now"></span></div><button type="button" class="tt-x" data-k="x" aria-label="' + esc(say("Cancel")) + '">&#215;</button></div>' +
       '<div class="tt-ws" dir="ltr"><div class="tt-band"></div>' + col("h") + '<span class="tt-c">:</span>' + col("m") + (c24 ? "" : col("a")) + "</div>" +
       '<div class="tt-ty"><input type="text" id="' + id + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="14" aria-label="' + esc(say("Type the time")) + '" aria-describedby="' + id + 'e" placeholder="' + esc(say("or type it, like") + " " + like) + '"><div class="tt-e" id="' + id + 'e" role="alert"></div></div>' +
-      '<div class="tt-ds" role="group" aria-label="' + esc(say("Day")) + '"><button type="button" data-day="-1">' + esc(rel(loc, -1, "Yesterday", say)) + '</button><button type="button" data-day="0">' + esc(rel(loc, 0, "Today", say)) + '</button><label class="tt-o"><span></span><input type="date" aria-label="' + esc(say("Another day")) + '"></label></div>' +
+      '<div class="tt-dl" id="' + id + 'd">' + esc(say("Which day?")) + '</div><div class="tt-ds" role="group" aria-labelledby="' + id + 'd"><button type="button" data-day="-1">' + esc(rel(loc, -1, "Yesterday", say)) + '</button><button type="button" data-day="0">' + esc(rel(loc, 0, "Today", say)) + '</button><label class="tt-o"><span></span><input type="date" aria-label="' + esc(say("Another day")) + '"></label></div>' +
       '<div class="tt-bs"><button type="button" class="tt-cl" data-k="clear">' + esc(say("Clear")) + '</button><button type="button" class="tt-n" data-k="now">' + esc(say("Now")) + '</button><button type="button" class="tt-d" data-k="done">' + esc(say("Done")) + "</button></div>", o.title || say("Type the time"));
     var inp = d.querySelector(".tt-ty input"), err = d.querySelector(".tt-e"), other = d.querySelector(".tt-o input"), W = {};
     var seq = function (n, f) { var a = []; for (var i = 0; i < n; i++) a.push(f(i)); return a; };
