@@ -1,5 +1,5 @@
-/* Offline copy of Grooming Check-In Card, version 4. A new version gets a new cache name, so devices update on their next visit. */
-var CACHE = "tabapp-grm-groom-test-v4-my7tb9fs";
+/* Offline copy of Grooming Check-In Card, version 5. A new version gets a new cache name, so devices update on their next visit. */
+var CACHE = "tabapp-grm-groom-test-v5-my7tobet";
 var FILES = ["./","index.html","runtime.js","runtime.css","app.js","progress.js","progress.css","skin.js","numbers.js","manifest.webmanifest","icons/icon.svg","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","icons/apple-180.png"];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n !== CACHE && n.indexOf('tabapp-grm-groom-test-v') === 0; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); })); });
