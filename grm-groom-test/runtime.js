@@ -913,9 +913,11 @@ var TABZONE = (function () {
 var TABTIME = (function () {
   "use strict";
   var WORDS = {
-    es: { "Tap for the time": "Toque para poner la hora", "Clear": "Borrar", "Done": "Listo", "Cancel": "Cancelar", "Hour": "Hora", "Minute": "Minuto", "AM or PM": "AM o PM", "Type the time": "Escriba la hora", "or type it, like": "o escriba, por ejemplo", "Which day?": "\u00bfQu\u00e9 d\u00eda?", "Today": "Hoy", "Yesterday": "Ayer", "Another day": "Otro d\u00eda", "Now": "Ahora", "Up": "Subir", "Down": "Bajar",
+    es: { "Tap for the time": "Toque para poner la hora", "Clear": "Borrar", "Done": "Listo", "Cancel": "Cancelar", "Hour": "Hora", "Minute": "Minuto", "AM or PM": "AM o PM", "Type the time": "Escriba la hora", "or type it, like": "o escriba, por ejemplo", "Which day?": "\u00bfQu\u00e9 d\u00eda?", "Today": "Hoy", "Yesterday": "Ayer", "Another day": "Otro d\u00eda", "The date is saved with the time, even when only the time shows.": "La fecha se guarda con la hora, aunque solo se vea la hora.", "Now": "Ahora", "Up": "Subir", "Down": "Bajar",
+      "The date is saved with the time. It comes from {a}.": "La fecha se guarda con la hora. Viene de {a}.", "{a} is empty, so {b} is saved for now. It changes when {a} is filled in.": "{a} est\u00e1 vac\u00edo, as\u00ed que por ahora se guarda {b}. Cambia cuando se llene {a}.", "The next day": "El d\u00eda siguiente", "Was it the next day?": "\u00bfFue al d\u00eda siguiente?", "{a} is before {b}, which is {c}.": "{a} es antes de {b}, que es {c}.", "{a}, {b}, is now before {c}, {d}.": "{a}, {b}, ahora es antes de {c}, {d}.", "Yes, {a}": "S\u00ed, {a}", "No, {a}": "No, {a}", "Which date goes with it?": "\u00bfQu\u00e9 fecha lleva?", "It is {a} now, but {b} is {c}.": "Ahora es {a}, pero {b} es {c}.", "{a}, the next day": "{a}, el d\u00eda siguiente", "Keep {a}": "Dejar {a}", "Change {a} to {b}": "Cambiar {a} a {b}", "Back": "Atr\u00e1s",
       "That isn't a time. Type it like": "Eso no es una hora. Escriba, por ejemplo", "Replace the time?": "\u00bfCambiar la hora?", "Saved time": "Hora guardada", "This time can't be edited. You can only set it to the time now.": "Esta hora no se puede editar. Solo se puede poner la hora actual.", "Use the time now": "Poner la hora actual", "Keep it": "Dejarla" },
-    fr: { "Tap for the time": "Touchez pour l'heure", "Clear": "Effacer", "Done": "Termine", "Cancel": "Annuler", "Hour": "Heure", "Minute": "Minute", "AM or PM": "AM ou PM", "Type the time": "Tapez l'heure", "or type it, like": "ou tapez, par exemple", "Which day?": "Quel jour ?", "Today": "Aujourd'hui", "Yesterday": "Hier", "Another day": "Un autre jour", "Now": "Maintenant", "Up": "Monter", "Down": "Descendre",
+    fr: { "Tap for the time": "Touchez pour l'heure", "Clear": "Effacer", "Done": "Termine", "Cancel": "Annuler", "Hour": "Heure", "Minute": "Minute", "AM or PM": "AM ou PM", "Type the time": "Tapez l'heure", "or type it, like": "ou tapez, par exemple", "Which day?": "Quel jour ?", "Today": "Aujourd'hui", "Yesterday": "Hier", "Another day": "Un autre jour", "The date is saved with the time, even when only the time shows.": "La date est enregistr\u00e9e avec l'heure, m\u00eame si seule l'heure s'affiche.", "Now": "Maintenant", "Up": "Monter", "Down": "Descendre",
+      "The date is saved with the time. It comes from {a}.": "La date est enregistr\u00e9e avec l'heure. Elle vient de {a}.", "{a} is empty, so {b} is saved for now. It changes when {a} is filled in.": "{a} est vide, donc {b} est enregistr\u00e9 pour l'instant. Cela change quand {a} est rempli.", "The next day": "Le lendemain", "Was it the next day?": "\u00c9tait-ce le lendemain ?", "{a} is before {b}, which is {c}.": "{a} est avant {b}, qui est {c}.", "{a}, {b}, is now before {c}, {d}.": "{a}, {b}, est maintenant avant {c}, {d}.", "Yes, {a}": "Oui, {a}", "No, {a}": "Non, {a}", "Which date goes with it?": "Quelle date va avec ?", "It is {a} now, but {b} is {c}.": "Nous sommes le {a}, mais {b} est le {c}.", "{a}, the next day": "{a}, le lendemain", "Keep {a}": "Garder {a}", "Change {a} to {b}": "Changer {a} en {b}", "Back": "Retour",
       "That isn't a time. Type it like": "Ce n'est pas une heure. Tapez par exemple", "Replace the time?": "Remplacer l'heure ?", "Saved time": "Heure enregistr\u00e9e", "This time can't be edited. You can only set it to the time now.": "Cette heure ne peut pas \u00eatre modifi\u00e9e. Vous pouvez seulement mettre l'heure actuelle.", "Use the time now": "Mettre l'heure actuelle", "Keep it": "La garder" }
   };
   function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -985,10 +987,30 @@ var TABTIME = (function () {
     ["click", "pointerdown", "mousedown", "pointerup", "input", "change", "keyup", "keypress"].forEach(function (n) { d.addEventListener(n, function (e) { e.stopPropagation(); }); }); /* the page under it has its own taps and keys */
     d.addEventListener("keydown", function (e) {
       e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); d.cancel(); return; } if (e.key !== "Tab") return;
-      var L = [].slice.call(d.querySelectorAll('button,input,[tabindex="0"]')).filter(function (x) { return !x.disabled && x.tabIndex >= 0; }), i = L.indexOf(document.activeElement);
+      var L = [].slice.call(d.querySelectorAll('button,input,[tabindex="0"]')).filter(function (x) { return !x.disabled && x.tabIndex >= 0 && !x.closest("[hidden]"); }), i = L.indexOf(document.activeElement);
       if (e.shiftKey ? i <= 0 : i === L.length - 1 || i < 0) { e.preventDefault(); L[e.shiftKey ? L.length - 1 : 0].focus(); }
     });
     document.body.appendChild(d); return d;
+  }
+
+  /* a question over the editor, or on its own: the words, then one button for each answer. The X and Escape go back */
+  function question(d, say, head, body, L, back) {
+    var box = d.querySelector(".tt-box"), kids = [].slice.call(box.children), was = document.activeElement, q = document.createElement("div"), was0 = d.cancel, id = "ttq" + Math.random().toString(36).slice(2, 8); q.className = "tt-q"; q.setAttribute("role", "alertdialog"); q.setAttribute("aria-labelledby", id); q.setAttribute("aria-describedby", id + "p");
+    q.innerHTML = '<div class="tt-top"><div class="tt-t"><b id="' + id + '">' + esc(head) + '</b></div></div><p id="' + id + 'p">' + esc(body) + '</p><div class="tt-qs">' + L.map(function (x, i) { return '<button type="button" data-q="' + i + '">' + esc(x[0]) + "</button>"; }).join("") + "</div>" + (back ? '<button type="button" class="tt-qb" data-q="b">' + esc(say("Back")) + "</button>" : "");
+    kids.forEach(function (k) { k.__h = k.hidden; k.hidden = true; }); box.classList.add("tt-asks"); box.appendChild(q);
+    function off() { q.remove(); box.classList.remove("tt-asks"); kids.forEach(function (k) { k.hidden = k.__h; }); d.cancel = was0; }
+    d.cancel = function () { off(); if (back) { back(); if (was && was.focus) was.focus(); } else was0(); };
+    q.addEventListener("click", function (e) { var b = e.target.closest("[data-q]"); if (!b) return; e.stopPropagation(); if (b.getAttribute("data-q") === "b") return d.cancel(); off(); L[+b.getAttribute("data-q")][1](); });
+    q.querySelector("button").focus();
+  }
+  function fill(s, o) { return s.replace(/\{(\w)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
+  function longDay(loc, x, now) { return intl(loc, { weekday: "short", month: "short", day: "numeric", year: x.y === now.y ? undefined : "numeric" }, new Date(x.y, x.mo - 1, x.d, 12)) || p2(x.mo) + "/" + p2(x.d) + "/" + x.y; }
+  function said(t, c24, ap) { return c24 ? clock(t, 1) : clock(t).replace(/ [AP]M$/, " " + ap[t.h < 12 ? 0 : 1]); }
+  /* "End time, 2:00 AM, is now before Start time, 11:00 PM. Was it the next day?" o: title, start, t, s, base (the day), lang, say, c24, act, done(the day), cancel */
+  function nextDay(o) {
+    var say = o.say, loc = locale(o.lang), c24 = !!o.c24 || h24(o.lang), ap = halves(loc), now = of(new Date()), d = frame(o, "", say("Was it the next day?")), n = TABPAIR.add(o.base, 1), end = function (v) { d.shut(); if (v) o.done(v); else if (o.cancel) o.cancel(); };
+    d.cancel = function () { end(null); };
+    question(d, say, say("Was it the next day?"), fill(say("{a}, {b}, is now before {c}, {d}."), { a: o.title, b: said(o.t, c24, ap), c: o.start, d: said(o.s, c24, ap) }), [[fill(say("Yes, {a}"), { a: longDay(loc, n, now) }), function () { end(n); }], [fill(say("No, {a}"), { a: longDay(loc, o.base, now) }), function () { end(o.base); }]]); return d;
   }
 
   /* ---------- one wheel: a list that scrolls and stops on a line. It goes round, so 12 comes before 1 ---------- */
@@ -1029,53 +1051,78 @@ var TABTIME = (function () {
     return { box: box, get: function () { return at; }, set: function (i, soft) { if (soft && i === at) return; jump(mid(i)); }, place: function () { jump(line < 0 ? mid(0) : line); } };
   }
 
-  /* o: title, value, lang, say(words), c24 (the form's theme shows a 24-hour clock), act (the app's colors), done(new value), cancel() */
+  /* o: title, value, lang, say(words), c24 (the form's theme shows a 24-hour clock), act (the app's colors), done(new value), cancel(),
+     pair: the Date field it follows {name, day {y,mo,d} or null, start {name, t} or null, set (can its day be changed from here)}; done(value, day) with a day when the Date field has to change too,
+     face "clock" to open on the clock (rt_clock.js), keep(face) when someone switches */
   function open(o) {
-    var say = o.say || function (s) { return s; }, loc = locale(o.lang), c24 = !!o.c24 || h24(o.lang), ap = halves(loc), now = of(new Date()), was = read(o.value), t = was || of(new Date()), own = was, touched = false, over = false;
+    var say = o.say || function (s) { return s; }, loc = locale(o.lang), c24 = !!o.c24 || h24(o.lang), ap = halves(loc), now = of(new Date()), was = read(o.value), t = was || of(new Date()), own = was, touched = false, over = false, P = o.pair || null, base = null, off = 0, known = false, F = null;
+    if (P) { var st = P.start && P.start.t; base = P.day || (st && P.start.dated ? st : was || t); if (st && was) { off = TABPAIR.after({ s: 1 }, base, was, st); known = early(was); } if (!was) t = TABPAIR.join(base, t); }
+    /* a time before its start: the same day, or the day after? */
+    function early(x) { return !!P && !!P.start && !!P.start.t && TABPAIR.tod(x) < TABPAIR.tod(P.start.t); }
+    function dayFor(x) { return P ? (early(x) && off ? TABPAIR.add(base, 1) : base) : x; }
+    function at(h, mi) { var x = { y: t.y, mo: t.mo, d: t.d, h: h, mi: mi }; return P ? TABPAIR.join(dayFor(x), x) : x; }
     var like = c24 ? "15:30" : "3:30 PM", id = "tt" + Math.random().toString(36).slice(2, 8);
     function col(k) { return '<div class="tt-w tt-w' + k + '"><button type="button" class="tt-ar" tabindex="-1" data-by="1" aria-hidden="true">&#9650;</button><div class="tt-roll"></div><button type="button" class="tt-ar" tabindex="-1" data-by="-1" aria-hidden="true">&#9660;</button></div>'; }
     var d = frame(o, '<div class="tt-top"><div class="tt-t"><b>' + esc(o.title || say("Type the time")) + '</b><span class="tt-now"></span></div><button type="button" class="tt-x" data-k="x" aria-label="' + esc(say("Cancel")) + '">&#215;</button></div>' +
       '<div class="tt-ws" dir="ltr"><div class="tt-band"></div>' + col("h") + '<span class="tt-c">:</span>' + col("m") + (c24 ? "" : col("a")) + "</div>" +
       '<div class="tt-ty"><input type="text" id="' + id + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="14" aria-label="' + esc(say("Type the time")) + '" aria-describedby="' + id + 'e" placeholder="' + esc(say("or type it, like") + " " + like) + '"><div class="tt-e" id="' + id + 'e" role="alert"></div></div>' +
-      '<div class="tt-dl" id="' + id + 'd">' + esc(say("Which day?")) + '</div><div class="tt-ds" role="group" aria-labelledby="' + id + 'd"><button type="button" data-day="-1">' + esc(rel(loc, -1, "Yesterday", say)) + '</button><button type="button" data-day="0">' + esc(rel(loc, 0, "Today", say)) + '</button><label class="tt-o"><span></span><input type="date" aria-label="' + esc(say("Another day")) + '"></label></div>' +
+      (P ? '<div class="tt-pr"><p class="tt-note"></p><button type="button" class="tt-nx" data-nx="1" hidden>' + esc(say("The next day")) + "</button></div>" : '<div class="tt-dl" id="' + id + 'd">' + esc(say("Which day?")) + '</div><div class="tt-ds" role="group" aria-labelledby="' + id + 'd"><button type="button" data-day="-1">' + esc(rel(loc, -1, "Yesterday", say)) + '</button><button type="button" data-day="0">' + esc(rel(loc, 0, "Today", say)) + '</button><label class="tt-o"><span></span><input type="date" aria-label="' + esc(say("Another day")) + '"></label></div><p class="tt-note">' + esc(say("The date is saved with the time, even when only the time shows.")) + "</p>") +
       '<div class="tt-bs"><button type="button" class="tt-cl" data-k="clear">' + esc(say("Clear")) + '</button><button type="button" class="tt-n" data-k="now">' + esc(say("Now")) + '</button><button type="button" class="tt-d" data-k="done">' + esc(say("Done")) + "</button></div>", o.title || say("Type the time"));
-    var inp = d.querySelector(".tt-ty input"), err = d.querySelector(".tt-e"), other = d.querySelector(".tt-o input"), W = {};
+    var inp = d.querySelector(".tt-ty input"), err = d.querySelector(".tt-e"), other = d.querySelector(".tt-o input"), W = {}, nx = d.querySelector(".tt-nx");
     var seq = function (n, f) { var a = []; for (var i = 0; i < n; i++) a.push(f(i)); return a; };
     function rolled() { inp.value = ""; bad(false); take(); }
     W.h = wheel(d.querySelector(".tt-wh"), seq(c24 ? 24 : 12, function (i) { return c24 ? p2(i) : String(i || 12); }), say("Hour"), c24 ? 7 : 11, rolled);
     W.m = wheel(d.querySelector(".tt-wm"), seq(60, p2), say("Minute"), 7, rolled);
     if (!c24) W.a = wheel(d.querySelector(".tt-wa"), ap, say("AM or PM"), 1, rolled);
     function put() { W.h.set(c24 ? t.h : t.h % 12, 1); W.m.set(t.mi, 1); if (W.a) W.a.set(t.h < 12 ? 0 : 1, 1); }
-    function take() { touched = true; t = { y: t.y, mo: t.mo, d: t.d, h: W.h.get() + (W.a && W.a.get() ? 12 : 0), mi: W.m.get() }; show(); }
+    function take() { touched = true; t = at(W.h.get() + (W.a && W.a.get() ? 12 : 0), W.m.get()); show(); }
     function bad(on) { err.textContent = on ? say("That isn't a time. Type it like") + " " + like : ""; if (on) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid"); }
     function days() { return [day(shift(now, -1)), day(now)]; }
-    function long(x) { return intl(loc, { weekday: "short", month: "short", day: "numeric", year: x.y === now.y ? undefined : "numeric" }, new Date(x.y, x.mo - 1, x.d, 12)) || p2(x.mo) + "/" + p2(x.d) + "/" + x.y; }
+    function long(x) { return longDay(loc, x, now); }
     function show() {
-      var D = days(), k = day(t), i = D.indexOf(k); d.querySelector(".tt-now").textContent = long(t) + ", " + (c24 ? clock(t, 1) : clock(t).replace(/ [AP]M$/, " " + ap[t.h < 12 ? 0 : 1]));
+      var D = days(), k = day(t), i = D.indexOf(k); d.querySelector(".tt-now").textContent = long(t) + ", " + said(t, c24, ap); if (F) F.show();
+      if (P) { d.querySelector(".tt-note").textContent = P.day ? fill(say("The date is saved with the time. It comes from {a}."), { a: P.name }) : fill(say("{a} is empty, so {b} is saved for now. It changes when {a} is filled in."), { a: P.name, b: long(base) }); nx.hidden = !(early(t) && (known || off)); nx.setAttribute("aria-pressed", String(!!off)); return; }
       [].forEach.call(d.querySelectorAll("[data-day]"), function (b) { var on = +b.getAttribute("data-day") === i - 1 && i >= 0; b.setAttribute("aria-pressed", String(on)); });
       other.parentNode.classList.toggle("on", i < 0); other.parentNode.firstChild.textContent = i < 0 ? long(t) : say("Another day"); other.value = t.y + "-" + p2(t.mo) + "-" + p2(t.d);
     }
     function to(x) { touched = true; t = { y: x.y, mo: x.mo, d: x.d, h: t.h, mi: t.mi }; show(); }
-    function key() { var x = typed(inp.value, c24 ? null : t.h >= 12, ap); if (!x) return false; if (x.h !== t.h || x.mi !== t.mi) { t = { y: t.y, mo: t.mo, d: t.d, h: x.h, mi: x.mi }; put(); show(); } touched = true; return true; }
-    function end(v) { if (over) return; over = true; d.shut(); if (v === null) { if (o.cancel) o.cancel(); } else if (o.done) o.done(v); }
-    function finish() { if (inp.value.trim() && !key()) { bad(true); inp.focus(); return; } end(own && !touched ? String(o.value) : text(t)); }
+    function key() { var x = typed(inp.value, c24 ? null : t.h >= 12, ap); if (!x) return false; if (x.h !== t.h || x.mi !== t.mi) { touched = true; t = at(x.h, x.mi); put(); show(); } touched = true; return true; }
+    function end(v, x) { if (over) return; over = true; d.shut(); if (v === null) { if (o.cancel) o.cancel(); } else if (o.done) o.done(v, x); }
+    /* the time is right; is the day? Asked once: a time that was already saved before its start has its answer */
+    function ready(x, day0) {
+      var b = day0 || base; if (!early(x) || (known && !day0 && x === t)) return end(text(x), day0); var n = TABPAIR.add(b, 1);
+      question(d, say, say("Was it the next day?"), fill(say("{a} is before {b}, which is {c}."), { a: said(x, c24, ap), b: P.start.name, c: said(P.start.t, c24, ap) }), [[fill(say("Yes, {a}"), { a: long(n) }), function () { end(text(TABPAIR.join(n, x)), day0); }], [fill(say("No, {a}"), { a: long(b) }), function () { end(text(TABPAIR.join(b, x)), day0); }]], function () { });
+    }
+    function finish() { if (inp.value.trim() && !key()) { bad(true); inp.focus(); return; } if (own && !touched) end(String(o.value)); else if (P) ready(t); else end(text(t)); }
+    /* Now, with a Date field that says another day: which of the two is it? */
+    function stampNow() {
+      var n = of(new Date()); if (!P || day(n) === day(base)) return P ? ready(n, null) : end(text(n)); if (!P.day) return end(text(n)); var gap = TABPAIR.num(n) - TABPAIR.num(P.day), same = TABPAIR.join(P.day, n), L = [];
+      if (gap === 1 && early(n)) L = [[fill(say("{a}, the next day"), { a: long(n) }), function () { end(text(n)); }], [long(P.day), function () { end(text(same)); }]];
+      else { L = [[fill(say("Keep {a}"), { a: long(P.day) }), function () { ready(same, null); }]]; if (P.set) L.push([fill(say("Change {a} to {b}"), { a: P.name, b: long(n) }), function () { ready(n, { y: n.y, mo: n.mo, d: n.d }); }]); }
+      question(d, say, say("Which date goes with it?"), fill(say("It is {a} now, but {b} is {c}."), { a: long(n), b: P.name, c: long(P.day) }), L, function () { });
+    }
     d.cancel = function () { end(null); };
     inp.addEventListener("input", function () { bad(false); key(); });
     inp.addEventListener("change", function () { if (!over && inp.value.trim() && !key()) bad(true); });
-    other.addEventListener("change", function () { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(other.value); if (m && +m[1] > 1899) to({ y: +m[1], mo: +m[2], d: +m[3] }); else show(); });
-    other.parentNode.addEventListener("click", function (e) { if (typeof other.showPicker === "function") { try { other.showPicker(); e.preventDefault(); } catch (er) { } } });
+    if (other) other.addEventListener("change", function () { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(other.value); if (m && +m[1] > 1899) to({ y: +m[1], mo: +m[2], d: +m[3] }); else show(); });
+    if (other) other.parentNode.addEventListener("click", function (e) { if (typeof other.showPicker === "function") { try { other.showPicker(); e.preventDefault(); } catch (er) { } } });
     d.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return; var k = b.getAttribute("data-k");
       if (b.hasAttribute("data-day")) { now = of(new Date()); to(shift(now, +b.getAttribute("data-day"))); }
-      else if (k === "x") d.cancel(); else if (k === "clear") end(""); else if (k === "now") end(text(of(new Date()))); else if (k === "done") finish();
+      else if (k === "x") d.cancel(); else if (k === "clear") end(""); else if (k === "now") stampNow(); else if (b.hasAttribute("data-nx")) { off = off ? 0 : 1; known = true; touched = true; t = at(t.h, t.mi); show(); } else if (k === "done") finish();
     });
     d.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && !e.isComposing && (e.target === inp || e.target.classList.contains("tt-roll"))) { e.preventDefault(); finish(); return; }
+      if (e.key === "Enter" && !e.isComposing && (e.target === inp || turns(e.target))) { e.preventDefault(); finish(); return; }
       /* a number pressed on a wheel goes in the box, as in any time box */
-      if (/^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.classList.contains("tt-roll")) { e.preventDefault(); inp.value = e.key; inp.focus(); key(); }
+      if (/^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && turns(e.target)) { e.preventDefault(); inp.value = e.key; inp.focus(); key(); }
     });
-    put(); [W.h, W.m, W.a].forEach(function (w) { if (w) w.place(); }); show(); touched = false;
-    try { W.h.box.focus({ preventScroll: true }); } catch (e) { }
+    function turns(x) { return !!x.closest && !!x.closest(".tt-roll,.tk-hand"); }
+    function place() { [W.h, W.m, W.a].forEach(function (w) { if (w) w.place(); }); }
+    put(); place();
+    /* the clock face (rt_clock.js): a second way to turn the same time */
+    if (typeof TABCLOCK !== "undefined") F = TABCLOCK.join(d, { c24: c24, ap: ap, say: say, face: o.face, keep: o.keep, get: function () { return t; }, set: function (h, mi) { inp.value = ""; bad(false); touched = true; t = at(h, mi); put(); show(); }, place: place });
+    show(); touched = false;
+    if (F && F.on()) F.focus(); else try { W.h.box.focus({ preventScroll: true }); } catch (e) { }
     return d;
   }
   /* a field locked to now: the first tap writes the time; a later one asks, so a stray tap doesn't lose when it was done */
@@ -1097,7 +1144,184 @@ var TABTIME = (function () {
   function at(root) { var g = document.activeElement, c = g && g.getAttribute && g.getAttribute("data-tt") && root.contains(g) && g.closest(".cell[data-ci]"); return c ? [c.getAttribute("data-ci"), c.getAttribute("data-row")] : null; }
   function back(root, w) { if (w) [].forEach.call(root.querySelectorAll('.cell[data-ci="' + w[0] + '"]'), function (c) { var b = c.querySelector("[data-tt]"); if (b && c.getAttribute("data-row") === w[1]) try { b.focus({ preventScroll: true }); } catch (e) { } }); }
 
-  return { WORDS: WORDS, is: is, locked: locked, read: read, typed: typed, text: text, of: of, h24: h24, locale: locale, open: open, stamp: stamp, marks: marks, key: keyTap, at: at, back: back };
+  return { WORDS: WORDS, is: is, locked: locked, read: read, typed: typed, text: text, of: of, h24: h24, locale: locale, open: open, stamp: stamp, nextDay: nextDay, intl: intl, marks: marks, key: keyTap, at: at, back: back };
+})();
+
+/* ============================================================
+   A Time field and the Date field it goes with (Eighteen67 Apps). Inspection time follows Inspection date: the time takes its day from the
+   Date field, so the two can't disagree. settings.datefield names the Date field, settings.startfield the time it comes after
+   (End time after Start time), so a time past midnight can be the next day. Both are written by the builder (e127_timeclock.js);
+   a form without them works as it always did. A time that is locked to now keeps the day it was stamped, whatever the Date field says.
+   Used by the finished app (rt_app.js) and by Test mode. Nothing here changes a record that is only opened: a time moves when its
+   Date field changes while the record is open.
+   ============================================================ */
+var TABPAIR = (function () {
+  "use strict";
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  /* the day in a Date field: MM/DD/YYYY or YYYY-MM-DD, with or without a time after it */
+  function day(v) {
+    var s = String(v === undefined || v === null ? "" : v).trim(), m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s), y; if (m) y = [+m[1], +m[2], +m[3]]; else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s))) y = [+m[3], +m[1], +m[2]]; else return null;
+    var D = new Date(y[0], y[1] - 1, y[2], 12); return D.getFullYear() === y[0] && D.getMonth() === y[1] - 1 && D.getDate() === y[2] ? { y: y[0], mo: y[1], d: y[2] } : null;
+  }
+  function num(t) { return Math.round(Date.UTC(t.y, t.mo - 1, t.d) / 864e5); }
+  function add(t, n) { var D = new Date(t.y, t.mo - 1, t.d + n, 12); return { y: D.getFullYear(), mo: D.getMonth() + 1, d: D.getDate() }; }
+  function tod(t) { return t.h * 60 + t.mi; }
+  function hasDay(v) { return !!day(v); }
+  function join(d, t) { return { y: d.y, mo: d.mo, d: d.d, h: t.h, mi: t.mi }; }
+
+  /* the pairs in a form. groupOf(name): the repeating list a field sits in, or nothing. A time in a list may follow a date in its own row or one outside every list */
+  function plan(cmds, groupOf) {
+    var by = {}, L = []; (cmds || []).forEach(function (c) { if (c && c.cmd === "field" && c.groupPath) by[c.groupPath] = c; });
+    (cmds || []).forEach(function (c) {
+      if (!TABTIME.is(c) || TABTIME.locked(c)) return; var s = c.settings || {}, d = by[s.datefield], st = by[s.startfield], g = groupOf(c.groupPath) || "", near = function (x) { var h = x && (groupOf(x.groupPath) || ""); return !!x && x !== c && (h === g || h === ""); };
+      if (!near(d) || d.type !== "date") return; if (!near(st) || !TABTIME.is(st)) st = null;
+      L.push({ t: c, d: d, s: st, g: g, dg: groupOf(d.groupPath) || "", sg: st ? groupOf(st.groupPath) || "" : "" });
+    });
+    return L;
+  }
+  function of(L, c) { return L.filter(function (p) { return p.t === c || p.t.groupPath === c.groupPath; })[0] || null; }
+  function val(o, c) { var v = o && c ? o[c.groupPath] : ""; return v === undefined || v === null ? "" : v; }
+
+  /* was this time saved as the day after? Only a time that is earlier than its start can be */
+  function after(p, base, t, s) { return p.s && s && t && base && tod(t) < tod(s) && num(t) - num(base) === 1 ? 1 : 0; }
+
+  /* Date fields as they were when the page was last drawn, by record and by row. The first look only remembers */
+  function watch() { return typeof WeakMap === "function" ? new WeakMap() : null; }
+  /* L the pairs, data the record, mem from watch(). Moves the times whose Date field changed since the last look, and says which: [{c, row, old}] */
+  function follow(L, data, mem) {
+    var out = [], todo = []; if (!mem || !data || !L.length) return out;
+    var rows = function (g) { return Array.isArray(data[g]) ? data[g].map(function (r, i) { return { an: g, i: i, r: r }; }).filter(function (x) { return x.r && typeof x.r === "object"; }) : []; };
+    var done = {}; L.forEach(function (p) { var k = p.d.groupPath; if (done[k]) return; done[k] = 1;
+      (p.dg ? rows(p.dg) : [null]).forEach(function (row) {
+        var o = row ? row.r : data, was = mem.get(o), now = String(val(o, p.d)); if (!was) mem.set(o, was = {}); if (!(k in was)) { was[k] = now; return; } if (was[k] === now) return;
+        var from = day(was[k]), to = day(now); was[k] = now; if (!to || (from && num(from) === num(to))) return;
+        L.forEach(function (q) { if (q.d.groupPath !== k) return; (q.g ? (row ? [row] : rows(q.g)) : [null]).forEach(function (r) {
+          var x = r ? r.r : data, v = val(x, q.t), t = hasDay(v) && TABTIME.read(v); if (!t) return; var s = q.s && TABTIME.read(val(q.sg ? x : data, q.s)), base = from || (s && hasDay(val(q.sg ? x : data, q.s)) ? s : null);
+          var nv = TABTIME.text(join(add(to, after(q, base, t, s)), t)); if (nv !== String(v)) todo.push([x, q.t, nv, r, v]);
+        }); });
+      });
+    });
+    todo.forEach(function (x) { x[0][x[1].groupPath] = x[2]; out.push({ c: x[1], row: x[3], old: x[4] }); }); return out;
+  }
+
+  /* a start time that changed: the times after it that now come before it, or no longer do. ask: a list to go through one by one; the others are set right away */
+  function starts(L, c, data, row, old) {
+    var r = { set: [], ask: [] }, now = TABTIME.read(val(row && (L.some(function (p) { return p.s && p.s.groupPath === c.groupPath && p.sg; })) ? row.r : data, c)), was = TABTIME.read(old); if (!now) return r;
+    L.forEach(function (p) {
+      if (!p.s || p.s.groupPath !== c.groupPath || (p.g && !row)) return; var x = p.g ? row.r : data, v = val(x, p.t), t = hasDay(v) && TABTIME.read(v); if (!t) return;
+      var base = day(val(p.dg ? x : data, p.d)) || (hasDay(old) ? was : null) || t, had = !!was && tod(t) < tod(was), has = tod(t) < tod(now), nx = after(p, base, t, was || now);
+      if (has && !had) r.ask.push({ p: p, x: x, row: p.g ? row : null, t: t, s: now, base: base }); else if (!has && nx) r.set.push({ c: p.t, x: x, row: p.g ? row : null, v: TABTIME.text(join(base, t)) });
+    });
+    return r;
+  }
+
+  return { day: day, num: num, add: add, tod: tod, plan: plan, of: of, val: val, after: after, watch: watch, follow: follow, starts: starts, hasDay: hasDay, join: join, pad: pad };
+})();
+
+/* ============================================================
+   The clock face in the time editor (Eighteen67 Apps), and the small date beside a time that isn't today's.
+   rt_time.js opens the window and keeps the time; join() puts a button in it that changes the wheels for a clock with two hands to
+   drag. A tap on a number sets the hour, a tap on the edge the minute. Which of the two opens first: what this person used last in
+   this app, or else what the app's maker picked (cfg.face). day() is what a look that shows only the time gets beside it.
+   ============================================================ */
+var TABCLOCK = (function () {
+  "use strict";
+  Object.assign(TABTIME.WORDS.es, { "Clock": "Reloj", "Wheels": "Ruedas", "Clock face": "Esfera del reloj" });
+  Object.assign(TABTIME.WORDS.fr, { "Clock": "Horloge", "Wheels": "Molettes", "Clock face": "Cadran" });
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  function mod(n, m) { return ((n % m) + m) % m; }
+  var ICON = { clock: '<circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/>', wheels: '<path d="M3 10h14M6 5h8M6 15h8"/>' };
+  /* the face is 240 across, the middle at 0,0. Numbers at NR, the minute marks and the minute hand's knob at the edge, so the knob never covers a number */
+  var NR = 82, NI = 57, MK = 105, HK = 54, HK24 = 34, EDGE = 95;
+  function xy(deg, r) { var a = deg * Math.PI / 180; return [Math.round(Math.sin(a) * r * 100) / 100, Math.round(-Math.cos(a) * r * 100) / 100]; }
+
+  function drawn(c24, say) {
+    var h = "", i, p, q; for (i = 0; i < 60; i++) { p = xy(i * 6, i % 5 ? 112 : 108); q = xy(i * 6, 116); h += '<line class="tk-t' + (i % 5 ? "" : " five") + '" x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '"/>'; }
+    for (i = 0; i < 12; i++) { p = xy(i * 30, NR); h += '<text class="tk-n" data-h="' + i + '" x="' + p[0] + '" y="' + p[1] + '" dy=".35em">' + (c24 ? p2(i) : i || 12) + "</text>"; if (c24) { p = xy(i * 30, NI); h += '<text class="tk-n in" data-h="' + (i + 12) + '" x="' + p[0] + '" y="' + p[1] + '" dy=".35em">' + (i + 12) + "</text>"; } }
+    function hand(k, name, r, len, most) { return '<g class="tk-hand tk-' + k + '" data-hand="' + k + '" tabindex="0" role="slider" aria-label="' + esc(name) + '" aria-valuemin="0" aria-valuemax="' + most + '"><line class="tk-l" x1="0" y1="12" x2="0" y2="' + -(len - r) + '"/><circle class="tk-o" cx="0" cy="' + -len + '" r="' + (r + 4) + '"/><circle class="tk-k" cx="0" cy="' + -len + '" r="' + r + '"/>' + (k === "m" ? '<text class="tk-kt" x="0" y="0"></text>' : "") + "</g>"; }
+    return '<svg class="tk-s" viewBox="-120 -120 240 240" role="group" aria-label="' + esc(say("Clock face")) + '"><circle class="tk-c" cx="0" cy="0" r="118"/><g aria-hidden="true">' + h + "</g>" + hand("h", say("Hour"), 10, c24 ? HK24 : HK, c24 ? 23 : 11) + hand("m", say("Minute"), 12, MK, 59) + '<circle class="tk-p" cx="0" cy="0" r="5"/></svg>';
+  }
+
+  /* d: the time window. o: c24, ap (the words for AM and PM), say, face, keep(face), get(), set(hour, minute), place() (the wheels, after they were hidden) */
+  function join(d, o) {
+    var say = o.say, c24 = o.c24, ws = d.querySelector(".tt-ws"), box = d.querySelector(".tt-box"), top = d.querySelector(".tt-top"), on = false, k = null, svg = null, H, M;
+    var b = document.createElement("button"); b.type = "button"; b.className = "tk-sw"; top.insertBefore(b, top.querySelector(".tt-x"));
+    function label() { b.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[on ? "wheels" : "clock"] + "</svg><span>" + esc(say(on ? "Wheels" : "Clock")) + "</span>"; }
+    function make() {
+      k = document.createElement("div"); k.className = "tk"; k.setAttribute("dir", "ltr");
+      k.innerHTML = '<div class="tk-r"><span class="tk-d" aria-hidden="true"></span><span class="tk-a" role="group" aria-label="' + esc(say(c24 ? "Hour" : "AM or PM")) + '">' + (c24 ? ["00-11", "12-23"] : o.ap).map(function (w, i) { return '<button type="button" data-half="' + i + '">' + esc(w) + "</button>"; }).join("") + "</span></div>" + drawn(c24, say);
+      ws.parentNode.insertBefore(k, ws.nextSibling); svg = k.querySelector("svg"); H = k.querySelector(".tk-h"); M = k.querySelector(".tk-m");
+      k.addEventListener("click", function (e) { var h = e.target.closest("[data-half]"); if (h) { var t = o.get(); o.set(t.h % 12 + 12 * +h.getAttribute("data-half"), t.mi); } });
+      svg.addEventListener("pointerdown", down); svg.addEventListener("pointermove", move); ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { svg.addEventListener(n, up); });
+      svg.addEventListener("keydown", keys);
+    }
+    function show() {
+      if (!on || !k) return; var t = o.get(), ha = (t.h % 12) * 30 + t.mi / 2, ma = t.mi * 6, half = t.h < 12 ? 0 : 1, p = xy(ma, MK);
+      H.setAttribute("aria-valuenow", String(c24 ? t.h : t.h % 12)); H.setAttribute("aria-valuetext", c24 ? p2(t.h) : (t.h % 12 || 12) + " " + o.ap[half]); M.setAttribute("aria-valuenow", String(t.mi)); M.setAttribute("aria-valuetext", p2(t.mi));
+      [].forEach.call(H.querySelectorAll("line,circle"), function (x) { x.setAttribute("transform", "rotate(" + ha + ")"); }); [].forEach.call(M.querySelectorAll("line,circle"), function (x) { x.setAttribute("transform", "rotate(" + ma + ")"); });
+      var kt = M.querySelector(".tk-kt"); kt.textContent = p2(t.mi); kt.setAttribute("x", p[0]); kt.setAttribute("y", p[1]); kt.setAttribute("dy", ".35em");
+      k.querySelector(".tk-d").textContent = (c24 ? p2(t.h) : t.h % 12 || 12) + ":" + p2(t.mi);
+      [].forEach.call(k.querySelectorAll("[data-half]"), function (x) { x.setAttribute("aria-pressed", String(+x.getAttribute("data-half") === half)); });
+      [].forEach.call(k.querySelectorAll(".tk-n"), function (x) { var h = +x.getAttribute("data-h"); x.classList.toggle("on", c24 ? h === t.h : h === t.h % 12); x.classList.toggle("dim", c24 && (h < 12 ? 0 : 1) !== half); });
+    }
+
+    /* ---------- turning ---------- */
+    /* the minute hand carries the hour with it, as on a real clock: past 12 forwards is the next hour, back over 12 the one before. The day stays */
+    function minutes(m, carry) { var t = o.get(), h = t.h; if (carry) { if (m - t.mi < -30) h++; else if (m - t.mi > 30) h--; } if (m !== t.mi || h !== t.h) o.set(mod(h, 24), m); }
+    /* the hour hand does what the hour wheel does: AM or PM stays as picked, and a 24-hour clock goes on from 11 to 12 */
+    function hour(x) { var t = o.get(), was = t.h % 12, half = t.h < 12 ? 0 : 1; if (c24 && x - was < -6 || c24 && x - was > 6) half = 1 - half; if (x !== was) o.set(x + 12 * half, t.mi); }
+    var g = null; /* the drag under way: id, hand, turn (how far the finger was from the hand), at, moved */
+    function spot(e) { var r = svg.getBoundingClientRect(), s = (r.width || 240) / 240, x = (e.clientX - r.left - (r.width || 240) / 2) / s, y = (e.clientY - r.top - (r.height || 240) / 2) / s; return { x: x, y: y, s: s, r: Math.sqrt(x * x + y * y), a: mod(Math.atan2(x, -y) * 180 / Math.PI, 360) }; }
+    function angle(w) { var t = o.get(); return w === "h" ? (t.h % 12) * 30 + t.mi / 2 : t.mi * 6; }
+    function gap(p, w) { /* from the finger to the hand, tip to middle */ var len = w === "h" ? c24 ? HK24 : HK : MK, a = xy(angle(w), len), f = Math.max(0, Math.min(1, (p.x * a[0] + p.y * a[1]) / (len * len))), dx = p.x - a[0] * f, dy = p.y - a[1] * f; return Math.sqrt(dx * dx + dy * dy); }
+    function diff(a, b) { return mod(a - b + 180, 360) - 180; }
+    function number(p) { var n = null; [].forEach.call(svg.querySelectorAll(".tk-n"), function (x) { var h = +x.getAttribute("data-h"), c = xy((h % 12) * 30, h > 11 ? NI : NR), dx = p.x - c[0], dy = p.y - c[1], q = Math.sqrt(dx * dx + dy * dy); if (q < (c24 ? 14 : 19) && (!n || q < n[1])) n = [h, q]; }); return n && n[0]; }
+    function down(e) {
+      if (g || e.button > 0) return; e.preventDefault(); var p = spot(e), near = 24 / p.s, len = c24 ? HK24 : HK, a = gap(p, "h"), b = gap(p, "m"), w;
+      /* where both hands are under the finger, the short one is the one near the middle */
+      if (a <= near && b <= near) w = p.r < len + 16 ? "h" : "m"; else if (a <= near || b <= near) w = a <= b ? "h" : "m"; else if (p.r >= EDGE) w = "edge"; else w = Math.abs(diff(p.a, angle("h"))) < Math.abs(diff(p.a, angle("m"))) ? "h" : "m";
+      g = { id: e.pointerId, w: w === "edge" ? "m" : w, turn: w === "edge" ? 0 : diff(p.a, angle(w)), x: e.clientX, y: e.clientY, moved: false, edge: w === "edge", first: w === "edge" };
+      try { svg.setPointerCapture(e.pointerId); } catch (er) { } (g.w === "h" ? H : M).focus({ preventScroll: true }); k.classList.add("tk-on");
+    }
+    function move(e) {
+      if (!g || e.pointerId !== g.id) return; if (!g.moved && Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y) < 5) return; g.moved = true; var p = spot(e); if (p.r < 9) return; /* over the middle any angle is a guess */
+      var a = mod(p.a - g.turn, 360); if (g.w === "m") { minutes(Math.round(a / 6) % 60, !g.first); g.first = false; } else hour(mod(Math.round((a - o.get().mi / 2) / 30), 12));
+    }
+    function up(e) {
+      if (!g || e.pointerId !== g.id) return; var q = g; g = null; k.classList.remove("tk-on"); try { svg.releasePointerCapture(q.id); } catch (er) { } if (q.moved || e.type !== "pointerup") return;
+      /* a tap: a number is the hour, the edge the minute */
+      var p = spot(e), n = number(p), t = o.get(); if (n !== null) { H.focus({ preventScroll: true }); o.set(c24 ? n : n + (t.h < 12 ? 0 : 12), t.mi); } else if (p.r >= EDGE) minutes(Math.round(p.a / 6) % 60, false);
+    }
+    function keys(e) {
+      var w = e.target.closest && e.target.closest(".tk-hand"), n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key], t = o.get(); if (!w || e.ctrlKey || e.metaKey || e.altKey) return; w = w.getAttribute("data-hand");
+      if (n) { e.preventDefault(); if (w === "m") { var x = t.h * 60 + t.mi + n; o.set(mod(Math.floor(x / 60), 24), mod(x, 60)); } else { n = Math.abs(n) === 10 ? n * 0.3 : n; o.set(c24 ? mod(t.h + n, 24) : mod(t.h + n, 12) + (t.h < 12 ? 0 : 12), t.mi); } }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); var z = e.key === "End"; if (w === "m") o.set(t.h, z ? 59 : 0); else o.set(c24 ? z ? 23 : 0 : (z ? 11 : 0) + (t.h < 12 ? 0 : 12), t.mi); }
+    }
+
+    function turn(to, said) { on = to; if (on && !k) make(); ws.hidden = on; if (k) k.hidden = !on; box.classList.toggle("tk-box", on); label(); if (on) show(); else o.place(); if (said && o.keep) o.keep(on ? "clock" : "wheels"); }
+    b.addEventListener("click", function () { turn(!on, true); });
+    turn(o.face === "clock", false);
+    return { show: show, on: function () { return on; }, focus: function () { try { H.focus({ preventScroll: true }); } catch (e) { } }, turn: turn };
+  }
+
+  /* ---------- the date beside a time that isn't today's ----------
+     v the saved value, html what the look drew, lang, again(value) draws the look for another value, own the day that shows beside it already (its Date field's).
+     A look that shows the date itself draws something else for another day, and is left as it is */
+  function words(h) { return String(h === undefined || h === null ? "" : h).replace(/<style[\s\S]*?<\/style>|<[^>]*>/gi, " ").replace(/&nbsp;|\s+/g, " ").trim(); }
+  function day(v, html, lang, again, own) {
+    if (!html || !TABPAIR.hasDay(v)) return html; var t = TABTIME.read(v), n = TABTIME.of(new Date()); if (!t || TABPAIR.num(t) === TABPAIR.num(own || n)) return html;
+    var x = TABPAIR.join(TABPAIR.add(t, t.d < 15 ? 45 : -45), t), alt = null; try { alt = again(TABTIME.text(x)); } catch (e) { return html; } if (alt === null || words(alt) !== words(html)) return html;
+    var s = TABTIME.intl(TABTIME.locale(lang), { month: "short", day: "numeric", year: t.y === n.y ? undefined : "numeric" }, new Date(t.y, t.mo - 1, t.d, 12)) || p2(t.mo) + "/" + p2(t.d) + "/" + t.y, small = /^\s*<(span|svg|b|strong)\b|^\s*<div[^>]*display:\s*inline|^[^<]/i.test(html);
+    return '<div class="tt-by' + (small ? "" : " wide") + '"><div class="tt-bl">' + html + '</div><span class="tt-bd">' + esc(s) + "</span></div>";
+  }
+  /* the Friendly look: it said Today for every date. Now Today, Yesterday or Tomorrow when that is so, and the date otherwise; no time for a date that has none */
+  function friendly(v) {
+    var o = v instanceof Date ? TABTIME.of(v) : TABTIME.read(v), d = o || TABPAIR.day(v), n = TABTIME.of(new Date()); if (!d) return String(v === undefined || v === null ? "" : v);
+    var k = TABPAIR.num(d) - TABPAIR.num(n), w = { "-1": "Yesterday", "0": "Today", "1": "Tomorrow" }[k] || TABTIME.intl(TABTIME.locale("en"), { weekday: "short", month: "short", day: "numeric", year: d.y === n.y ? undefined : "numeric" }, new Date(d.y, d.mo - 1, d.d, 12)); return o ? w + (/^[A-Z][a-z]+$/.test(w) ? " " : ", ") + TPL.BUILTINS.dateToFormat(new Date(o.y, o.mo - 1, o.d, o.h, o.mi), "h:mm AM") : w;
+  }
+  if (typeof TPL !== "undefined" && TPL.BUILTINS) TPL.BUILTINS.dateToFriendly = friendly;
+  return { join: join, day: day, friendly: friendly };
 })();
 
 /* ---------- the watermark behind the pages ----------
@@ -1276,7 +1500,7 @@ var TABRT = (function () {
   function reindex(I) {
     I.root = tree(I.A.form.cmds || []);
     I.zones = TABZONE.find(I.A.form.cmds || [], function (t) { return plain(t, "en"); }); I.zoneL = {}; Object.keys(I.zones).forEach(function (k) { I.zoneL[I.A.form.cmds[I.zones[k].f].groupPath] = 1; });
-    I.fields = {}; I.groupOf = {}; I.groups = {};
+    I.fields = {}; I.groupOf = {}; I.groups = {}; I.tpairs = null;
     (function walk(n, dg) { n.kids.forEach(function (k) { var c = k.c; if (c.cmd === "field" && c.groupPath) { I.fields[c.groupPath] = c; if (dg) I.groupOf[c.groupPath] = dg; } if (c.cmd === "dataGroupStart") { var an = c.arrayname || c.groupPath || ("Group" + k.ci); I.groups[an] = k; walk(k, an); } else walk(k, dg); }); })(I.root, "");
   }
   /* ---------- E-Mail Form: a form opened from a one-time link (?t=...) ---------- */
@@ -1655,7 +1879,7 @@ var TABRT = (function () {
     var shown = val;
     if (val !== "" && c.settings && c.settings.multi && c.list && I.zoneL[c.groupPath]) shown = String(val).split(",").map(function (v) { var x = c.list.filter(function (y) { return String(y.value) === v; })[0]; return x ? resolve(x.text === undefined || x.text === "" ? x.value : x.text, G, it) : v; }).join(", ");
     else if (c.type === "list" && c.list) { var hit = c.list.filter(function (x) { return String(x.value) === String(val); })[0]; if (hit && hit.text !== undefined) shown = resolve(hit.text, G, it); }
-    if (rf) { var b = runRf(I, it, c, rf, [shown, settingsFor(I, c, val, G)]); if (b !== null) return /data-bi="/.test(b) ? b : '<div data-ed="1" class="rfed">' + b + "</div>"; }
+    if (rf) { var b = runRf(I, it, c, rf, [shown, settingsFor(I, c, val, G)]); if (b !== null && timeOn() && TABTIME.is(c)) b = timeDay(I, it, c, G, rf, val, b); if (b !== null) return /data-bi="/.test(b) ? b : '<div data-ed="1" class="rfed">' + b + "</div>"; }
     if (c.type === "buttonlist") { var vs = String(val).split(","); return '<div class="blst">' + (c.list || []).map(function (x, i) { return '<div class="b' + (vs.indexOf(String(x.value)) >= 0 ? " on" : "") + '" data-bi="' + i + '">' + resolve(x.text === undefined || x.text === "" ? x.value : x.text, G, it) + "</div>"; }).join("") + "</div>"; }
     if (c.type === "integer") return '<div style="display:flex;gap:4px;align-items:center"><div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1" style="flex:1">' + (val === "" ? "0" : esc(shown)) + "</div>" + ["-10", "-1", "+1", "+10"].map(function (d) { return '<span class="stepb" data-step="' + d + '">' + d + "</span>"; }).join("") + "</div>";
     if (c.type === "signed") return '<div style="display:flex;gap:4px"><div class="inp' + (val === "" ? " ph" : "") + '" data-ed="1" style="flex:1">' + (val === "" ? "0" : esc(shown)) + '</div><span class="stepb" data-step="neg">+/-</span></div>';
@@ -1783,6 +2007,7 @@ var TABRT = (function () {
   function paint(I) {
     if (I.num && I.rec) W.TABNUM.look(I);
     if (I.view !== "form" || !I.rec) { I.due = false; return; }
+    timeFollow(I).forEach(function (x) { changed(I, x.c, x.row); });
     if (I.press || I.hold || editing(I)) { I.due = true; netChip(I); return; }
     I.due = false; if (I.tm) { I.tm.look(); I.tm.begin(); }
     I.size = sizeNow();
@@ -1835,7 +2060,7 @@ var TABRT = (function () {
     return '<div class="' + cls + '"' + a + ">" + lab + body + "</div>";
   }
   function getV(I, c, row) { var v = row ? row.r[c.groupPath] : I.rec.data[c.groupPath]; return v === undefined || v === null ? "" : v; }
-  function setV(I, c, row, v) { var old = getV(I, c, row); if (row) { row.r[c.groupPath] = v; rowMark(I, row.an, c.groupPath, v); } else I.rec.data[c.groupPath] = v; if (c.groupPath === "UserLanguage" && v) I.lang = v; if (String(old) !== String(v)) changed(I, c, row); paint(I); if (c.list && I.zoneL && I.zoneL[c.groupPath]) zoneSide(I, c, row, old, v); }
+  function setV(I, c, row, v) { var old = getV(I, c, row); if (row) { row.r[c.groupPath] = v; rowMark(I, row.an, c.groupPath, v); } else I.rec.data[c.groupPath] = v; if (c.groupPath === "UserLanguage" && v) I.lang = v; if (String(old) !== String(v)) { var tf = timeFollow(I); changed(I, c, row); tf.forEach(function (x) { changed(I, x.c, x.row); }); } paint(I); if (c.list && I.zoneL && I.zoneL[c.groupPath]) zoneSide(I, c, row, old, v); }
 
   /* ---------- taps ---------- */
   function onClick(I, e) {
@@ -1939,9 +2164,31 @@ var TABRT = (function () {
   function timeEd(I, c, row, cell) {
     if (!timeOn() || !TABTIME.is(c)) return false;
     var rec = I.rec, at = [cell.getAttribute("data-ci"), cell.getAttribute("data-row")], c24 = false; try { c24 = String(syncIt(I, ctxG(I, row), {}).run("@thmTheme", ["time"])) === "24"; } catch (e) { }
-    var end = function (v) { if (I.rec !== rec || I.view !== "form" || I.ro) return; if (v !== undefined) setV(I, c, row, v); TABTIME.back(I.el, at); };
-    TABTIME[TABTIME.locked(c) ? "stamp" : "open"]({ title: plain(resolve(c.text || c.groupPath, ctxG(I, row), null), I.lang), value: getV(I, c, row), lang: I.lang, c24: c24, say: function (s) { return tr(I, s); }, done: end, cancel: function () { end(); } });
+    var end = function (v, day) {
+      if (I.rec !== rec || I.view !== "form" || I.ro) return; if (v === undefined) { TABTIME.back(I.el, at); return; } var was = getV(I, c, row);
+      if (day && pr) setV(I, pr.d, pr.dg ? row : null, pad2(day.mo) + "/" + pad2(day.d) + "/" + day.y); /* Now, with "Change the date to today" */
+      setV(I, c, row, v); if (String(was) !== String(v)) timeAfter(I, c, row, was, c24); TABTIME.back(I.el, at);
+    };
+    var lab = function (x) { return plain(resolve(x.text || x.groupPath, ctxG(I, row), null), I.lang); }, say = function (s) { return tr(I, s); }, lk = TABTIME.locked(c), pr = lk ? null : TABPAIR.of(timePairs(I), c);
+    TABTIME[lk ? "stamp" : "open"]({ title: lab(c), value: getV(I, c, row), lang: I.lang, c24: c24, say: say, done: end, cancel: function () { end(); }, face: timeFace(I), keep: function (f) { I.tface = f; if (!I.opts.memory) try { localStorage.setItem("tabapp-" + I.ns + "-clock", f); } catch (e) { } },
+      pair: pr && { name: lab(pr.d), day: TABPAIR.day(getV(I, pr.d, pr.dg ? row : null)), set: pr.d.readonly !== "Y", start: pr.s && timeStart(lab(pr.s), getV(I, pr.s, pr.sg ? row : null)) } });
     return true;
+  }
+  function timeStart(name, v) { var t = TABTIME.read(v); return t ? { name: name, t: t, dated: TABPAIR.hasDay(v) } : null; }
+  /* wheels or clock: what this person used last here, or else the maker's pick */
+  function timeFace(I) { var f = I.tface; if (!f && !I.opts.memory) try { f = localStorage.getItem("tabapp-" + I.ns + "-clock"); } catch (e) { } return /^(clock|wheels)$/.test(f || "") ? f : I.A.cfg.face === "clock" ? "clock" : "wheels"; }
+  function timePairs(I) { return I.tpairs || (I.tpairs = timeOn() ? TABPAIR.plan(I.A.form.cmds, function (f) { return I.groupOf[f]; }) : []); }
+  /* the Date field of a time changed, by hand or by the form's own script: the time goes along. The first look at a record only remembers its dates */
+  function timeFollow(I) { if (!timeOn() || !I.rec || I.ro || !timePairs(I).length) return []; if (I.tdays === undefined) I.tdays = TABPAIR.watch(); return TABPAIR.follow(I.tpairs, I.rec.data, I.tdays); }
+  /* a start time that moved: are the times after it still on the same day? */
+  function timeAfter(I, c, row, was, c24) {
+    var L = timePairs(I); if (!L.length) return; var rec = I.rec, r = TABPAIR.starts(L, c, I.rec.data, row, was), put = function (x, v) { if (I.rec === rec && I.view === "form") setV(I, x.p ? x.p.t : x.c, x.row, v); }, name = function (q) { return plain(resolve(q.text || q.groupPath, ctxG(I, row), null), I.lang); };
+    r.set.forEach(function (x) { put(x, x.v); }); (function next() { var x = r.ask.shift(); if (!x || I.rec !== rec) return; TABTIME.nextDay({ title: name(x.p.t), start: name(c), t: x.t, s: x.s, base: x.base, lang: I.lang, c24: c24, say: function (s) { return tr(I, s); }, done: function (d) { put(x, TABTIME.text(TABPAIR.join(d, x.t))); next(); }, cancel: next }); })();
+  }
+  /* a look that shows only the time gets the date beside it when that isn't today's, or isn't the one in its Date field */
+  function timeDay(I, it, c, G, rf, val, b) {
+    var p = TABPAIR.of(timePairs(I), c), own = p ? TABPAIR.day(G[p.d.groupPath]) : null, k = c.groupPath;
+    return TABCLOCK.day(val, b, I.lang, function (v) { var was = G[k]; G[k] = v; try { return runRf(I, it, c, rf, [v, settingsFor(I, c, v, G)]); } finally { G[k] = was; } }, own);
   }
   /* ---------- address search: matches drop down while someone types ----------
      The settings are on a comment line of the form's own TPL, and @tabAdrHints there finds the matches; this part waits for a

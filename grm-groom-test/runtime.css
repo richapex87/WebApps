@@ -153,3 +153,33 @@ html.ta-wmon body,html.ta-wmon .tabapp{background:transparent}
 .tt-dlg button:focus-visible,.tt-ty input:focus,.tt-o:focus-within{outline:3px solid #1F63D6;outline-offset:1px}
 [data-tt]:focus-visible{outline:3px solid #1F63D6;outline-offset:2px;border-radius:7px}
 @media (max-height:470px){.tt-roll{height:88px}.tt-in{padding:22px 0}.tt-box{padding:10px 12px}.tt-ty,.tt-bs{margin-top:7px}.tt-dl{margin-top:5px;font-size:13px}.tt-ds{margin-top:2px}.tt-top{margin-bottom:4px}}
+/* the clock face in the time editor, the Date field a time goes with, and the date beside a time (rt_clock.js, rt_timepair.js) */
+.tt-dlg [hidden]{display:none!important}
+.tt-dlg .tk-sw{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 0;padding:6px 12px;border:1px solid var(--ta-ml,#0B3A63);border-radius:22px;background:none;color:var(--ta-ml,#0B3A63);font-size:14.5px;font-weight:600}
+.tk-r{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px}
+.tk-d{font-size:34px;line-height:44px;font-weight:700;font-variant-numeric:tabular-nums;color:#14181D}
+.tk-a{display:inline-flex;gap:6px}
+/* a plain color never sits under one that follows the theme: a theme's own sheet writes the plain one again, and it would win */
+.tt-dlg .tk-a button{min-width:52px;min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid var(--ta-ml,#0B3A63);background:none;font-size:15px;font-weight:600}
+.tt-dlg .tk-a button:not([aria-pressed=true]),.tt-dlg .tt-nx:not([aria-pressed=true]){color:#1E2328;border-color:#8A95A1}
+.tt-dlg .tk-a button[aria-pressed=true]{background:var(--ta-m,#0B3A63);color:var(--ta-mi,#fff);border-color:var(--ta-ml,#0B3A63)}
+.tk-s{display:block;margin:0 auto;width:min(248px,100%);width:min(248px,100%,max(176px,calc(100vh - 396px)));height:auto;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:none}
+.tk-c{fill:#F4F6F8;stroke:#C9CED5;stroke-width:2}
+.tk-t{stroke:#8A95A1;stroke-width:1.2}.tk-t.five{stroke:#3A4048;stroke-width:2.4}
+.tk-n{fill:#1E2328;font-size:19px;font-weight:600;text-anchor:middle}.tk-n.in{font-size:15px}.tk-n.on{font-weight:800;text-decoration:underline}.tk-n.dim{fill:#5B6470;font-weight:400}
+.tk-hand{outline:none;cursor:grab}.tk-on .tk-s,.tk-on .tk-hand{cursor:grabbing}
+.tk-l{stroke:var(--ta-ml,#0B3A63);stroke-linecap:round}.tk-h .tk-l{stroke-width:7}.tk-m .tk-l{stroke-width:3.5}
+.tk-k{fill:var(--ta-m,#0B3A63);stroke:var(--ta-ml,#0B3A63);stroke-width:2}.tk-kt{fill:var(--ta-mi,#fff);font-size:12.5px;font-weight:700;text-anchor:middle;pointer-events:none}
+.tk-p{fill:var(--ta-ml,#0B3A63);pointer-events:none}
+.tk-o{fill:none;stroke:none}.tk-hand:focus .tk-o{stroke:#1F63D6;stroke-width:3}
+.tt-box .tt-note{margin:8px 0 0;font-size:13px;color:#4A525C}
+.tt-pr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}.tt-pr .tt-note{flex:1 1 180px;margin:0}
+.tt-dlg .tt-nx{min-height:44px;padding:6px 14px;border:1px solid var(--ta-ml,#0B3A63);border-radius:9px;background:none;font-size:14.5px;font-weight:600}
+.tt-dlg .tt-nx[aria-pressed=true]{background:var(--ta-m,#0B3A63);color:var(--ta-mi,#fff);border-color:var(--ta-ml,#0B3A63)}
+.tt-qs{display:flex;flex-direction:column;gap:8px}
+.tt-dlg .tt-qs button{min-height:50px;padding:8px 12px;border:1px solid var(--ta-ml,#0B3A63);border-radius:9px;background:none;color:var(--ta-ml,#0B3A63);font-size:16px;font-weight:700}
+.tt-dlg .tt-qb{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#4A525C;font-size:15px;font-weight:600;text-decoration:underline}
+.tt-by{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}.tt-bl{flex:0 1 auto;min-width:0}.tt-by.wide .tt-bl{flex:1 1 140px}
+.tt-bd{flex:none;font-size:13px;line-height:1.3;font-weight:600;color:#4A525C;white-space:nowrap}
+@media (max-height:470px) and (min-width:480px){.tt-box.tk-box:not(.tt-asks){max-width:620px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:min-content;column-gap:16px;align-content:start}.tk-box>.tk{grid-column:1;grid-row:1/span 10}.tk-box>:not(.tk){grid-column:2}.tk-s{width:min(232px,max(150px,calc(100vh - 92px)))}.tk-d{font-size:26px;line-height:36px}}
+@media (max-height:600px) and (max-width:479px){.tt-box.tk-box{padding:10px 12px}.tk-box .tk-r{margin-bottom:4px}.tk-box .tt-ty,.tk-box .tt-dl{margin-top:6px}.tk-box .tt-note{margin-top:5px;font-size:12.5px;line-height:1.25}.tk-box .tt-bs{margin-top:8px}}
