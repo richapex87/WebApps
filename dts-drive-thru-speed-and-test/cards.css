@@ -1,0 +1,25 @@
+/* ---------- the home screen's lists as cards (rt_cards.js) ---------- */
+.tc-bar{margin:14px 0 0;padding:10px;border:1px solid #C9CED5;border-radius:10px;background:#fff;color:#1E2328;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.tc-find{position:relative;flex:1 1 220px;min-width:0}.tc-find .ta-in{min-height:44px;padding-right:46px;border:1px solid #6B7480}
+.tc-x{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;color:#3A4048;font-size:16px;cursor:pointer}
+.tc-x[hidden],.tc-note[hidden]{display:none}
+.tc-sort{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0;font-size:14px;color:#1E2328}.tc-sort span{flex:none}.tc-sort select.ta-in{flex:1 1 0;width:0;min-width:0;min-height:44px;border:1px solid #6B7480}
+.tc-fl{flex:1 1 100%;min-width:0}.tc-fl:empty{display:none}
+.tc-fh{display:flex;gap:4px 18px;flex-wrap:wrap}
+.tc-t{min-height:40px;padding:4px 2px;border:0;background:none;color:#1F63D6;font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;text-decoration:underline;cursor:pointer}
+.tc-row{display:flex;gap:4px 10px;align-items:flex-start;margin:2px 0 8px}.tc-l{flex:0 0 84px;padding-top:11px;font-size:13px;line-height:1.3;color:#4E5660;overflow-wrap:anywhere}.tc-cs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.tc-c{min-height:40px;max-width:100%;padding:6px 13px;border:1px solid #6B7480;border-radius:20px;background:#fff;color:#1E2328;font-family:inherit;font-weight:500;font-size:14px;line-height:1.25;text-align:left;overflow-wrap:anywhere;cursor:pointer}.tc-c small{font-size:12px}
+.tc-c.on{background:var(--ta-m,#0B3A63);color:var(--ta-mi,#fff);box-shadow:inset 0 0 0 1px var(--ta-ml,#0B3A63);font-weight:700}
+.tc-note{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin:10px 0 0;padding:2px 12px;border:1px solid #C9CED5;border-radius:10px;background:#fff;color:#1E2328;font-size:14px}
+.ta-rec.tc{text-align:left;display:flex;gap:12px;align-items:flex-start;padding:12px;margin:0 0 8px}
+.tc-ph{flex:0 0 56px;width:56px;height:56px;border-radius:8px;background:#E9EDF1;color:#3A4048;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden}.tc-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.tc-m{flex:1 1 auto;min-width:0;display:block}.tc-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
+.ta-rec.tc .rt{flex:0 1 auto;min-width:0;font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tc-tag{flex:none;max-width:100%;box-sizing:border-box;padding:3px 10px;border-radius:13px;font-size:12.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.tc-s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:14.5px;line-height:1.35;color:#1E2328;overflow-wrap:anywhere}
+.tc-d{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:3px;font-size:13.5px;line-height:1.4;color:#4E5660}.tc-d>span{min-width:0;overflow-wrap:anywhere}.tc-d b{font-weight:600;color:#1E2328}
+.ta-rec.tc .rd{margin-top:4px;font-size:13px;line-height:1.4;color:#4E5660;overflow-wrap:anywhere}.ta-rec.tc .rd b{font-weight:600}
+.tc-pr{display:block;min-height:18px;margin-top:5px}.tc-prog{display:flex;align-items:center;gap:8px}.tc-prog i{flex:1 1 auto;height:8px;border:1px solid #6B7480;border-radius:5px;background:#E9EDF1;overflow:hidden;box-sizing:border-box}.tc-prog u{display:block;height:100%;background:var(--ta-ml,#0B3A63);text-decoration:none}.tc-prog b{flex:none;min-width:38px;text-align:right;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:#1E2328}
+.tc-more{display:block;width:100%;min-height:44px;margin:0 0 8px;border:1px solid #6B7480;border-radius:8px;background:#fff;color:#1E2328;font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;cursor:pointer}
+.tc:focus-visible,.tc-c:focus-visible,.tc-t:focus-visible,.tc-x:focus-visible,.tc-more:focus-visible{outline:3px solid #1F63D6;outline-offset:2px}
+@media (max-width:460px){.tc-row{flex-direction:column;gap:2px}.tc-l{flex:none;padding-top:4px}}
