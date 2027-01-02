@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Object Location and Movement Log</title>
+<meta name="theme-color" content="#1F5FA8">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="runtime.css">
+<link rel="stylesheet" href="timer.css">
+<link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="fold.css">
+<link rel="stylesheet" href="pen.css">
+<link rel="stylesheet" href="show.css">
+<link rel="stylesheet" href="display.css">
+<meta name="robots" content="noindex">
+<style>
+/* record.html: nothing that leads out of the record */
+html.rv .ta-ro,html.rv .ta-net,html.rv .ta-spin,html.rv .ta-kit,html.rv .ta-test,html.rv .ta-acts,html.rv .ta-home{display:none!important}html.rv .tabapp{min-height:calc(100% - 46px)}html.rvt .ta-bar,html.rvt .ta-slim{display:none}html.rv0 [data-a="back"]{visibility:hidden}html.rv .ta-media img{cursor:zoom-in}
+.rvp{position:sticky;top:0;z-index:30;display:flex;gap:2px;overflow-x:auto;background:var(--rvb,#fff);border-bottom:1px solid rgba(0,0,0,.12);padding:0 8px;scrollbar-width:thin}.rvp button{flex:none;border:0;border-bottom:3px solid transparent;background:none;color:var(--rvc,#17202b);opacity:.75;font:550 14px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px 12px 9px;min-height:44px;cursor:pointer;white-space:nowrap}.rvp button[aria-selected="true"]{opacity:1;font-weight:700;border-bottom-color:currentColor}.rvp button:focus-visible{outline:2px solid #2563eb;outline-offset:-3px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>This app needs JavaScript.</noscript>
+<script src="runtime.js"></script>
+<script src="timer.js"></script>
+<script src="radio.js"></script>
+<script src="skin.js"></script>
+<script src="progress.js"></script>
+<script src="cards.js"></script>
+<script src="fold.js"></script>
+<script src="pen.js"></script>
+<script src="show.js"></script>
+<script src="display.js"></script>
+<script>
+/* record.html: the app's own pages showing one record that the dashboard hands over. The app runs in memory only, reads nothing and sends
+   nothing: no sign-in, no saved records, no calls to a service. It runs before app.js and changes what TABRT.boot is asked to do */
+(function () {
+  var W = window, RT = W.TABRT, boot = RT.boot, A = null, I = null, up = W.parent, mine = up && up !== W, now = "";
+  function post(o) { o.tabrec = 1; try { up.postMessage(o, "*"); } catch (e) { } }
+  function none() { return Promise.reject(new Error("Records open here without a connection.")); }
+  try { W.fetch = none; W.XMLHttpRequest = function () { return { open: function () { }, setRequestHeader: function () { }, send: function () { var x = this; setTimeout(function () { x.readyState = 4; x.status = 0; if (x.onreadystatechange) x.onreadystatechange(); if (x.onerror) x.onerror(new Error("no connection")); }, 0); }, abort: function () { } }; }; W.navigator.sendBeacon = function () { return false; }; W.open = function () { return null; }; } catch (e) { }
+  /* the app's pages by name, along the top: a record is read quicker without going back to the front page each time */
+  var PG = [], bar = null, ED = null; /* ED: the record is open for typing. was: its data when it opened */
+  function kept() { return JSON.stringify(I.rec && I.rec.data || null); }
+  function look() { if (!ED || ED.out || !I.rec) return; if (ED.was === null) ED.was = kept(); var on = !!ED.keep || kept() !== ED.was; if (on !== ED.on) { ED.on = on; post({ t: "dirty", on: on }); } }
+  function words(t) { var d = document.createElement("div"); d.innerHTML = String(t || "").replace(/\{\*[^}]*\}/g, " "); return d.textContent.replace(/\{[^}]*\}/g, " ").replace(/\s+/g, " ").trim().slice(0, 40); }
+  function pages() {
+    PG = []; var asks = false; (function walk(L, page) { L.forEach(function (n) { if (n.c.cmd === "pageStart") { PG.push({ ci: n.ci, t: words(n.c.text), up: page }); walk(n.kids, (page || []).concat([n.ci])); } else { if (!page && n.c.cmd === "field") asks = true; walk(n.kids, page); } }); })(I.root.kids, null); PG.front = asks; if (PG.length < 2 && asks) return;
+    bar = document.createElement("div"); bar.className = "rvp"; bar.setAttribute("role", "tablist"); bar.innerHTML = PG.map(function (p, i) { return '<button type="button" role="tab" data-i="' + i + '"></button>'; }).join(""); Array.prototype.forEach.call(bar.children, function (b, i) { b.textContent = PG[i].t || "Page " + (i + 1); }); if (asks) { var f = document.createElement("button"); f.type = "button"; f.setAttribute("role", "tab"); f.setAttribute("data-i", "-1"); f.textContent = "Front page"; bar.insertBefore(f, bar.firstChild); }
+    I.el.parentNode.insertBefore(bar, I.el); document.documentElement.classList.add("rvt"); bar.onclick = function (e) { var b = e.target.closest("button"), p; if (!b || !I.rec) return; p = PG[+b.getAttribute("data-i")]; I.stack = p ? (p.up || []).concat([p.ci]) : []; A.paint(); tidy(); try { W.scrollTo(0, 0); } catch (x) { } };
+  }
+  /* a photo kept at an address of its own shows as a picture, and the first page has no way out to the app's list of records */
+  function tidy() {
+    document.documentElement.classList.toggle("rv0", !(I.stack || []).length); var at = (I.stack || []).slice(-1)[0]; if (bar) { var tb = I.el.querySelector(".ta-bar"); if (tb && tb.style.background) { bar.style.setProperty("--rvb", tb.style.background); bar.style.setProperty("--rvc", tb.style.color || "#fff"); } } if (bar) Array.prototype.forEach.call(bar.children, function (b) { var p = PG[+b.getAttribute("data-i")], on = String(p ? p.ci === at : at === undefined); if (b.getAttribute("aria-selected") !== on) { b.setAttribute("aria-selected", on); if (on === "true" && b.scrollIntoView) try { b.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) { } } }); Array.prototype.forEach.call(I.el.querySelectorAll(".ta-media"), function (m) { var t = m.textContent.trim(); if (!m.children.length && /^https:\/\/\S+$/.test(t)) { var i = document.createElement("img"); i.src = t; i.alt = ""; m.textContent = ""; m.appendChild(i); } });
+  }
+  function show(r, ed, held) {
+    ED = ed ? { was: null, on: null, keep: held ? 1 : 0, id: String(r.id) } : null; document.documentElement.classList.toggle("rve", !!ed); var set = {}; if (ed) Object.keys(I.groups || {}).forEach(function (g) { set[g] = 1; });
+    var first = !now, keep = now && I.view === "form" ? (I.stack || []).slice() : [], y = keep.length ? (document.scrollingElement || document.documentElement).scrollTop : 0, d = r.data && typeof r.data === "object" ? r.data : {}; now = String(r.id);
+    I.store.put({ id: now, state: ed ? "draft" : "sent", set: ed ? set : undefined, created: r.created || new Date().toISOString(), updated: r.created || "", sent: r.created || "", user: String(r.user || ""), status: String(r.status || ""), title: "", data: d, H: {} }).then(function () { return A.open(now); }).then(function () { if (keep.length) { I.stack = keep; A.paint(); } else if (first && PG[0] && !PG.front) { I.stack = [PG[0].ci]; A.paint(); } tidy(); document.documentElement.classList.remove("rvb"); try { W.scrollTo(0, y); } catch (e) { } if (ED) { ED.was = kept(); look(); } post({ t: "shown", id: now }); }).catch(function (e) { post({ t: "bad", m: String(e && e.message || e) }); });
+  }
+  RT.boot = function (APP, el) {
+    if (A) return A; if (!mine) { el.innerHTML = '<p style="font:16px/1.5 system-ui,sans-serif;max-width:34em;margin:48px auto;padding:0 18px">This page shows records inside the app\'s dashboard. Open the dashboard and press a record.</p>'; return null; }
+    var c = APP.cfg = APP.cfg || {}; ["acc", "flow", "notify", "trial", "stage", "early", "msgs", "msg", "radio", "cards", "kit", "mail", "invite", "sys", "op", "guard", "watch"].forEach(function (k) { delete c[k]; }); c.backend = { kind: "device" }; c.home = true; c.askUser = false;
+    try { A = boot.call(RT, APP, el, { memory: true, test: true, user: "Dashboard" }); I = A.I; } catch (e) { post({ t: "bad", m: String(e && e.message || e) }); return null; }
+    pages(); var put0 = I.store.put; I.store.put = function (r) { if (ED && r && r.state === "outbox") { ED.out = 1; document.documentElement.classList.add("rvb"); post({ t: "edited", id: ED.id, title: String(r.title || ""), data: W.TABWATCH ? W.TABWATCH.clean(r.data) : r.data }); return Promise.resolve(r); } return put0.apply(I.store, arguments); };
+    setInterval(look, 500); document.documentElement.classList.add("rv"); if (W.MutationObserver) new W.MutationObserver(function () { tidy(); }).observe(el, { childList: true, subtree: true });
+    W.addEventListener("message", function (e) { var d = e.data; if (e.source !== up || !d || d.tabrec !== 1) return; if (d.t === "open" && d.r) show(d.r); else if (d.t === "edit" && d.r) show(d.r, true, d.keep); else if (d.t === "submit") { if (!ED || !I.rec) { post({ t: "stay" }); return; } (I.chain || Promise.resolve()).then(function () { return A.submit(""); }).then(function (x) { if (!ED || !ED.out) post({ t: "stay" }); }, function () { if (!ED || !ED.out) post({ t: "stay" }); }); } else if (d.t === "clear") { now = ""; ED = null; document.documentElement.classList.remove("rve"); I.store.all().then(function (L) { return Promise.all(L.map(function (r) { return r.id !== now && I.store.del ? I.store.del(r.id) : 0; })); }).catch(function () { }); I.rec = null; A.home(); } });
+    el.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest('[data-a="back"],[data-a="copy"],[data-a="new"],a[href]'), i = e.target.closest && e.target.closest(".ta-media img"); if (b && (b.tagName === "A" || b.getAttribute("data-a") !== "back" || !(I.stack || []).length)) { e.preventDefault(); e.stopPropagation(); return; } if (i && !ED) { e.stopPropagation(); post({ t: "photo", src: i.src }); } }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") post({ t: "esc" }); }); post({ t: "ready" }); return A;
+  };
+})();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
